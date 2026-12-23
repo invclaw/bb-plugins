@@ -114,6 +114,11 @@ window's. The panel body starts with the add bar and never repeats the title.
 - **Inbox**: proposals only appear when the inbox is non-empty. Each proposal
   shows its title, proposal reason, linked thread capsules, and accept
   (including a bucket selector), merge into an open formal todo, or dismiss.
+- **This project**: beside the list chips in a thread's tab. Keeps only items
+  with a linked thread in the current bb project, including proposals,
+  suggestions and completed items; anything with no linked thread is hidden.
+  A todo added while it is on is linked to the current thread. The choice
+  persists with the rest of the view.
 - **Lists**: a capsule bar filters by project list. The selected list can change
   color. Named lists are grouped by default, so each project opens as a colored
   card with collapsible section headings; “按项目分组” toggles the flat view.

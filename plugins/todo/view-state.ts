@@ -3,6 +3,7 @@ const VIEW_STATE_STORAGE_KEY = "bb-plugin-todo:view-state:v1";
 type TodoViewState = {
   listFilter: string | null;
   groupByList: boolean;
+  projectOnly: boolean;
   collapsedSections: string[];
   showDone: boolean;
 };
@@ -10,6 +11,7 @@ type TodoViewState = {
 const DEFAULT_VIEW_STATE: TodoViewState = {
   listFilter: null,
   groupByList: true,
+  projectOnly: false,
   collapsedSections: [],
   showDone: false,
 };
@@ -42,6 +44,10 @@ export function readViewState(): TodoViewState {
         typeof record.groupByList === "boolean"
           ? record.groupByList
           : DEFAULT_VIEW_STATE.groupByList,
+      projectOnly:
+        typeof record.projectOnly === "boolean"
+          ? record.projectOnly
+          : DEFAULT_VIEW_STATE.projectOnly,
       collapsedSections: Array.isArray(record.collapsedSections)
         ? record.collapsedSections.filter(
             (value): value is string => typeof value === "string",

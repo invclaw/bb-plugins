@@ -284,3 +284,99 @@ test("Open Todo uses the side tab and falls back to the page", async () => {
     assert.deepEqual(pages, expected);
   }
 });
+
+test("This project narrows the tab and links newly added todos", async () => {
+  const app = await loadPluginApp(() => import("./app.js"));
+  const item = (id: string, title: string, projectId: string | null) => ({
+    id,
+    seq: Number(id.slice(2)),
+    title,
+    notes: "",
+    bucket: "focus" as const,
+    proposalReason: null,
+    listName: "",
+    sectionName: "",
+    completedAt: null,
+    deletedAt: null,
+    sortOrder: 1,
+    createdAt: "2026-01-01",
+    updatedAt: "2026-01-01",
+    threads: projectId
+      ? [
+          {
+            threadId: `thr_${id}`,
+            note: "",
+            linkedAt: "2026-01-01",
+            projectId,
+          },
+        ]
+      : [],
+    logs: [],
+  });
+  const links: unknown[] = [];
+  const slot = renderSlot<
+    { threadId: string; params: null },
+    Pick<typeof rpcContract, "listSnapshot" | "quickAdd" | "linkThread">
+  >(
+    app.tabs[0] as unknown as {
+      component: ComponentType<{ threadId: string; params: null }>;
+    },
+    { threadId: "thr_here", params: null },
+    {
+      context: { projectId: "proj_here", threadId: "thr_here" },
+      experimental_rpcContract: {
+        listSnapshot: rpcContract.listSnapshot,
+        quickAdd: rpcContract.quickAdd,
+        linkThread: rpcContract.linkThread,
+      },
+      rpc: {
+        listSnapshot: () => ({
+          buckets: {
+            focus: [
+              item("T-1", "Mine", "proj_here"),
+              item("T-2", "Elsewhere", "proj_other"),
+              item("T-3", "Unlinked", null),
+            ],
+            later: [],
+            waiting: [],
+            inbox: [],
+          },
+          done: [],
+          suggestions: [],
+          counts: {
+            focus: 3,
+            later: 0,
+            waiting: 0,
+            inbox: 0,
+            open: 3,
+            done: 0,
+            suggestions: 0,
+          },
+          lists: [],
+        }),
+        quickAdd: () => item("T-4", "Fresh", null),
+        linkThread: (input) => {
+          links.push(input);
+          return item("T-4", "Fresh", "proj_here");
+        },
+      },
+    },
+  );
+  try {
+    fireEvent.click(
+      await slot.findByRole("button", { name: "This project" }),
+    );
+    assert.ok(slot.getByText("Mine"));
+    assert.equal(slot.queryByText("Elsewhere"), null);
+    assert.equal(slot.queryByText("Unlinked"), null);
+    const input = slot.getByLabelText("New todo title");
+    fireEvent.change(input, { target: { value: "Fresh" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    await waitFor(() =>
+      assert.deepEqual(links, [{ id: "T-4", threadId: "thr_here" }]),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  } finally {
+    slot.unmount();
+  }
+});

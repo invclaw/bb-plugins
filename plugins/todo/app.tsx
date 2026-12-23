@@ -1,4 +1,5 @@
 import { readViewState, writeViewState } from "./view-state.js";
+import { filterByProject } from "./project-filter.js";
 import {
   type DropTarget,
   sameDropGroup,
@@ -7,7 +8,7 @@ import {
   resolveBeforeId,
 } from "./ordering.js";
 import { isNonImeKey } from "./lib/ime-keyboard.js";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   CSSProperties,
   FocusEvent as ReactFocusEvent,
@@ -17,6 +18,7 @@ import type {
 } from "react";
 import {
   definePluginApp,
+  useBbContext,
   useBbNavigate,
   useRealtime,
   useRpc,
@@ -270,7 +272,7 @@ function QuickAdd({
   onError,
 }: {
   inheritList: string | null;
-  onAdded(): void;
+  onAdded(created: TodoItem): void;
   onError(message: string): void;
 }) {
   const rpc = useRpc<typeof rpcContract>();
@@ -285,13 +287,13 @@ function QuickAdd({
     setAdding(true);
     const typedList = parseTitlePrefix(trimmed)?.listName;
     try {
-      await rpc.call("quickAdd", {
+      const created = await rpc.call("quickAdd", {
         title: trimmed,
         bucket,
         ...(inheritList && !typedList ? { listName: inheritList } : {}),
       });
       setTitle("");
-      onAdded();
+      onAdded(created);
     } catch {
       onError("Could not add todo, please try again.");
     } finally {
@@ -2393,8 +2395,10 @@ function ListBar({
   total,
   selected,
   groupByList,
+  projectOnly,
   onSelect,
   onToggleGroup,
+  onToggleProject,
   onRecolor,
 }: {
   lists: TodoListSummary[];
@@ -2402,8 +2406,11 @@ function ListBar({
   total: number;
   selected: string | null;
   groupByList: boolean;
+  /** Null where there is no thread to take a project from. */
+  projectOnly: boolean | null;
   onSelect(next: string | null): void;
   onToggleGroup(): void;
+  onToggleProject(): void;
   onRecolor(listName: string, color: TodoColor): void;
 }) {
   const [paletteFor, setPaletteFor] = useState<string | null>(null);
@@ -2455,9 +2462,11 @@ function ListBar({
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {capsule("All", total, null, null)}
-      {lists.map((list) =>
-        capsule(list.name, list.openCount, list.name, list.color),
-      )}
+      {lists
+        .filter((list) => list.openCount > 0 || selected === list.name)
+        .map((list) =>
+          capsule(list.name, list.openCount, list.name, list.color),
+        )}
       {uncategorized > 0
         ? capsule("Uncategorized", uncategorized, "", null)
         : null}
@@ -2511,6 +2520,19 @@ function ListBar({
       >
         Group by list
       </button>
+      {projectOnly === null ? null : (
+        <button
+          type="button"
+          aria-pressed={projectOnly}
+          title="Only todos linked to a thread in this project"
+          onClick={onToggleProject}
+          className={`${quietButtonClassName} ${
+            projectOnly ? "bg-muted text-foreground" : ""
+          }`}
+        >
+          This project
+        </button>
+      )}
     </div>
   );
 }
@@ -2528,7 +2550,8 @@ function EmptyState() {
 
 function TodoPanel() {
   const rpc = useRpc<typeof rpcContract>();
-  const [snapshot, setSnapshot] = useState<TodoSnapshot | null>(null);
+  const { projectId, threadId } = useBbContext();
+  const [loaded, setSnapshot] = useState<TodoSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -2548,6 +2571,16 @@ function TodoPanel() {
     initialView.listFilter,
   );
   const [groupByList, setGroupByList] = useState(initialView.groupByList);
+  const [projectOnly, setProjectOnly] = useState(initialView.projectOnly);
+  const canFilterProject = projectId !== null && threadId !== null;
+  const projectFilter = canFilterProject && projectOnly ? projectId : null;
+  const snapshot = useMemo(
+    () =>
+      loaded && projectFilter
+        ? filterByProject(loaded, projectFilter)
+        : loaded,
+    [loaded, projectFilter],
+  );
   const [collapsedSections, setCollapsedSections] = useState<Set<string>>(
     () => new Set(initialView.collapsedSections),
   );
@@ -2584,25 +2617,39 @@ function TodoPanel() {
     writeViewState({
       listFilter,
       groupByList,
+      projectOnly,
       collapsedSections: [...collapsedSections],
       showDone,
     });
-  }, [collapsedSections, groupByList, listFilter, showDone]);
+  }, [collapsedSections, groupByList, listFilter, projectOnly, showDone]);
 
   useEffect(() => {
-    if (snapshot === null) return;
+    if (loaded === null) return;
     setListFilter((current) => {
       if (current === null || current.length === 0) return current;
       const stillExists =
-        snapshot.lists.some((list) => list.name === current) ||
-        snapshot.done.some((item) => item.listName === current);
+        loaded.lists.some((list) => list.name === current) ||
+        loaded.done.some((item) => item.listName === current);
       return stillExists ? current : null;
     });
-  }, [snapshot]);
+  }, [loaded]);
 
   const report = useCallback((message: string) => {
     setActionError(message);
   }, []);
+
+  // A new todo has no thread yet, so the project filter would hide it at once.
+  const keepVisible = async (created: TodoItem) => {
+    if (projectFilter && threadId) {
+      try {
+        await rpc.call("linkThread", { id: created.id, threadId });
+      } catch {
+        report(`Added ${created.id}, but could not link it to this thread.`);
+        return;
+      }
+    }
+    refresh();
+  };
 
   const selectedSet = new Set(selectedIds);
   const draggingSet = new Set(draggingIds);
@@ -2829,11 +2876,11 @@ function TodoPanel() {
       : doneItems.length
     : 0;
   const nothingOpen =
-    snapshot !== null &&
-    snapshot.counts.open === 0 &&
-    snapshot.counts.inbox === 0 &&
-    snapshot.counts.suggestions === 0 &&
-    snapshot.counts.done === 0;
+    loaded !== null &&
+    loaded.counts.open === 0 &&
+    loaded.counts.inbox === 0 &&
+    loaded.counts.suggestions === 0 &&
+    loaded.counts.done === 0;
   const selectedList = listFilter && listFilter.length > 0 ? listFilter : null;
   const selectedColor =
     snapshot && selectedList ? colorOf(snapshot.lists, selectedList) : null;
@@ -2852,7 +2899,7 @@ function TodoPanel() {
       <div className="mx-auto w-full max-w-3xl space-y-4 px-2.5 py-3 sm:space-y-6 sm:px-5 sm:py-5">
         <QuickAdd
           inheritList={selectedList}
-          onAdded={refresh}
+          onAdded={(created) => void keepVisible(created)}
           onError={report}
         />
         {actionError ? (
@@ -2912,13 +2959,15 @@ function TodoPanel() {
           )
         ) : (
           <>
-            {snapshot.counts.open > 0 ? (
+            {loaded && loaded.counts.open > 0 ? (
               <ListBar
                 lists={snapshot.lists}
                 uncategorized={uncategorized}
                 total={snapshot.counts.open}
                 selected={listFilter}
                 groupByList={groupByList}
+                projectOnly={canFilterProject ? projectOnly : null}
+                onToggleProject={() => setProjectOnly((value) => !value)}
                 onSelect={setListFilter}
                 onToggleGroup={() => setGroupByList((value) => !value)}
                 onRecolor={(listName, color) => void recolor(listName, color)}
@@ -2984,9 +3033,12 @@ function TodoPanel() {
               <EmptyState />
             ) : (
               <div className="space-y-4 sm:space-y-6">
-                {visibleFormal.length === 0 && listFilter !== null ? (
+                {visibleFormal.length === 0 &&
+                (listFilter !== null || projectFilter !== null) ? (
                   <p className="px-2 text-xs text-muted-foreground">
-                    No open todos in this list.
+                    {projectFilter !== null
+                      ? "No open todos linked to this project here."
+                      : "No open todos in this list."}
                   </p>
                 ) : null}
                 {FORMAL_BUCKETS.map((bucket) => (
@@ -3055,7 +3107,7 @@ function TodoPanel() {
                         if (!current) return null;
                         return { ...current, afterId: created.id };
                       });
-                      refresh();
+                      void keepVisible(created);
                     }}
                     onInlineCancel={() => setInlineInsert(null)}
                     onChanged={refresh}
