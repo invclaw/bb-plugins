@@ -20,7 +20,6 @@ import {
   useBbNavigate,
   useRealtime,
   useRpc,
-  type ExperimentalBadge,
 } from "@get-bb/plugin-sdk/app";
 import {
   TODO_CHANGED_EVENT,
@@ -29,7 +28,6 @@ import {
   TODO_START_RELATED_LIMIT,
   parseTitlePrefix,
   type TodoColor,
-  type TodoCounts,
   type TodoFormalBucket,
   type TodoItem,
   type TodoListSummary,
@@ -2528,59 +2526,6 @@ function EmptyState() {
   );
 }
 
-function useTodoBadge(): ExperimentalBadge | null {
-  const rpc = useRpc<typeof rpcContract>();
-  const [counts, setCounts] = useState<TodoCounts | null>(null);
-  const mounted = useRef(true);
-
-  const load = useCallback(async () => {
-    try {
-      const snapshot = await rpc.call("listSnapshot", {});
-      if (mounted.current) setCounts(snapshot.counts);
-    } catch {
-      if (mounted.current) setCounts(null);
-    }
-  }, [rpc]);
-
-  useEffect(() => {
-    mounted.current = true;
-    void load();
-    return () => {
-      mounted.current = false;
-    };
-  }, [load]);
-
-  useRealtime(TODO_CHANGED_EVENT, () => {
-    void load();
-  });
-
-  try {
-    if (counts === null) return null;
-    const inbox =
-      Number.isSafeInteger(counts.inbox) && counts.inbox > 0 ? counts.inbox : 0;
-    const suggestions =
-      Number.isSafeInteger(counts.suggestions) && counts.suggestions > 0
-        ? counts.suggestions
-        : 0;
-    const pendingTotal = inbox + suggestions;
-    if (pendingTotal > 0) {
-      return {
-        count: pendingTotal,
-        tone: "warning",
-        label: `${pendingTotal} agent suggestions`,
-      };
-    }
-    const focus =
-      Number.isSafeInteger(counts.focus) && counts.focus > 0 ? counts.focus : 0;
-    if (focus > 0) {
-      return { count: focus, tone: "neutral", label: `${focus} focus todos` };
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
 function TodoPanel() {
   const rpc = useRpc<typeof rpcContract>();
   const [snapshot, setSnapshot] = useState<TodoSnapshot | null>(null);
@@ -3142,6 +3087,12 @@ function TodoPanel() {
   );
 }
 
+const TODO_TAB = {
+  id: "thread-todo",
+  context: { kind: "thread" },
+  availability: "action",
+} as const;
+
 export default definePluginApp((app) => {
   app.slots.navPanel({
     id: "todo",
@@ -3149,16 +3100,28 @@ export default definePluginApp((app) => {
     icon: "ListChecks",
     path: "todo",
     component: TodoPanel,
-    experimental_useBadge: useTodoBadge,
+    experimental_hideFromNavigation: true,
   });
   app.slots.experimental_tab({
-    context: { kind: "thread" },
-    availability: "action",
+    ...TODO_TAB,
     experimental_pinned: true,
-    id: "thread-todo",
     title: "Todo",
     icon: "ListChecks",
     layout: "flush",
     component: TodoPanel,
+  });
+  app.slots.experimental_newThreadPanelAction({
+    id: TODO_TAB.id,
+    title: "Todo",
+    icon: "ListChecks",
+    layout: "flush",
+    component: TodoPanel,
+  });
+  app.commands.register({
+    id: "open",
+    title: "Open Todo",
+    run({ panel, navigate }) {
+      if (!panel.openTab({ tab: TODO_TAB })) navigate.toPluginPanel("todo");
+    },
   });
 });

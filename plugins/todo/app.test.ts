@@ -267,3 +267,20 @@ test("the thread tab shows the same todos and sections as the page", async () =>
     slot.unmount();
   }
 });
+
+test("Open Todo uses the side tab and falls back to the page", async () => {
+  const app = await loadPluginApp(() => import("./app.js"));
+  const command = app.commands[0];
+  assert.ok(command);
+  for (const [hasSidePanel, expected] of [
+    [true, []],
+    [false, ["todo"]],
+  ] as const) {
+    const pages: string[] = [];
+    await command.run({
+      panel: { openTab: () => hasSidePanel },
+      navigate: { toPluginPanel: (path: string) => pages.push(path) },
+    } as unknown as Parameters<typeof command.run>[0]);
+    assert.deepEqual(pages, expected);
+  }
+});

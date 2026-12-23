@@ -12,7 +12,7 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
-    "@get-bb/plugin-sdk": "https://github.com/hxy91819/bb/releases/download/fork-v0.47.0-20261029.1/bb-plugin-sdk-fork-v0.47.0-20261029.1.tgz",
+    "@get-bb/plugin-sdk": "https://github.com/hxy91819/bb/releases/download/fork-v0.52.0-20261220.1/bb-plugin-sdk-fork-v0.52.0-20261220.1.tgz",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/better-sqlite3": "^7.6.12",

@@ -94,9 +94,16 @@ An empty thread note never replaces a note already stored on the target.
 
 ## Panel
 
-`app.tsx` registers the `todo` navigation panel at `/plugins/todo/todo`. The
-host owns the title bar; the panel body starts with the add bar and never
-repeats the page title.
+`app.tsx` renders one panel, `TodoPanel`, on every entry point. There is no
+sidebar entry or badge.
+
+- **Thread**: a pinned `Todo` tab in the right panel.
+- **New thread screen**: `Todo` in the right panel's new-tab launcher.
+- **Anywhere**: the `Open Todo` command in the quick palette opens the tab, or
+  the `/plugins/todo/todo` page on a surface without one.
+
+The item editor switches to two columns by the panel's own width, not the
+window's. The panel body starts with the add bar and never repeats the title.
 
 - **Quick add**: type a title, press Enter (or the `+` button), and the todo is
   created in the selected `Focus` / `Later` / `Waiting` compact selector. Enter
@@ -154,20 +161,10 @@ repeats the page title.
   applies the change and writes a revision; dismiss leaves the todo alone.
   `全部采纳` accepts the visible cards when there are at least two. A formal row
   with a pending suggestion shows a small `有建议` hint.
-- **Badge**: the navigation badge counts inbox proposals plus pending
-  suggestions (`warning`, `N 项 Agent 建议`). With none pending it falls back to
-  open `focus` items (`neutral`). It refreshes on `todo:changed` and shows no
-  badge if the snapshot cannot be loaded.
 
 SDK 0.6.75 does not export `experimental_threadContextCardRow` or
 `experimental_ThreadContextCardRow`; the optional read-only thread context row
 is therefore not registered. Revisit when the host SDK exposes that slot.
-
-## Thread side tab
-
-A pinned `Todo` tab in every thread's right panel renders the same panel as the
-Todo page, so todos stay usable while the conversation is visible. The item
-editor switches to two columns by the panel's own width, not the window's.
 
 ## Panel RPC and realtime
 
@@ -182,7 +179,7 @@ Every successful write publishes `todo:changed` on `bb.realtime`.
 `listSnapshot` returns `buckets` (`focus`, `later`, `waiting`, `inbox`), the 20
 most recently completed `done` items, pending `suggestions` (`S-` ids, the
 target todo, the patch, the reason, and enriched evidence threads), `counts`
-for sidebar badges (including `suggestions`), and `lists` (`name`, `color`,
+(including `suggestions`), and `lists` (`name`, `color`,
 `openCount`, `sections`) for named lists that still have open formal todos.
 
 ## Storage
@@ -220,4 +217,4 @@ assert the notes migration and the `--next-step` CLI fallback. `app.test.ts`
 uses JSDOM with `@get-bb/plugin-sdk/testing/app` (`loadPluginApp` + `renderSlot`)
 and `@testing-library/react` to exercise quick add, completion, inbox triage,
 thread navigation, inline edits, default grouping, the new-session composer
-prefill, and the badge.
+prefill, and the `Open Todo` command.
