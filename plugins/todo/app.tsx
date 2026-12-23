@@ -21,12 +21,14 @@ import {
   useRealtime,
   useRpc,
   type ExperimentalBadge,
+  type ExperimentalThreadActionTabProps,
   type PluginNavPanelProps,
 } from "@get-bb/plugin-sdk/app";
 import {
   TODO_CHANGED_EVENT,
   TODO_COLORS,
   TODO_FORMAL_BUCKETS,
+  TODO_LOG_TEXT_MAX_LENGTH,
   TODO_START_RELATED_LIMIT,
   parseTitlePrefix,
   type TodoColor,
@@ -2529,6 +2531,319 @@ function EmptyState() {
   );
 }
 
+function ThreadTabRow({
+  item,
+  lists,
+  threadId,
+  onChanged,
+  onError,
+}: {
+  item: TodoItem;
+  lists: TodoListSummary[];
+  threadId: string;
+  onChanged(): void;
+  onError(message: string): void;
+}) {
+  const rpc = useRpc<typeof rpcContract>();
+  const [busy, setBusy] = useState(false);
+  const [draft, setDraft] = useState<string | null>(null);
+  const composing = useRef(false);
+  const linked = item.threads.some((link) => link.threadId === threadId);
+  const latestLog = item.logs[0];
+
+  const run = async (action: () => Promise<unknown>, failure: string) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await action();
+      onChanged();
+    } catch {
+      onError(failure);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveLog = () => {
+    const text = draft?.trim();
+    if (!text) return;
+    void run(
+      async () => {
+        await rpc.call("addLog", { id: item.id, text, threadId });
+        setDraft(null);
+      },
+      `Could not log progress on ${item.id}.`,
+    );
+  };
+
+  return (
+    <li
+      aria-label={item.title}
+      className="flex items-start gap-2 border-t border-border px-2.5 py-2 first:border-t-0"
+    >
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={false}
+        aria-label={`Complete ${item.id}`}
+        disabled={busy}
+        onClick={() =>
+          void run(
+            () => rpc.call("setCompleted", { id: item.id, completed: true }),
+            `Could not complete ${item.id}.`,
+          )
+        }
+        style={{
+          ...(checkStyle(colorOf(lists, item.listName), false) ?? {}),
+          marginTop: "0.125rem",
+          padding: 0,
+          height: "1rem",
+          width: "1rem",
+        }}
+        className="flex shrink-0 touch-manipulation cursor-pointer appearance-none items-center justify-center rounded-full border border-muted-foreground bg-transparent text-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default disabled:opacity-50"
+      >
+        <CheckIcon className="h-2.5 w-2.5" />
+      </button>
+      <div className="min-w-0 flex-1">
+        <p className="break-words text-sm font-medium leading-5 text-foreground">
+          {item.title}
+        </p>
+        {item.listName ? (
+          <p className="truncate text-2xs text-muted-foreground">
+            {item.listName}
+          </p>
+        ) : null}
+        {linked && latestLog ? (
+          <p className="line-clamp-2 break-words text-xs text-muted-foreground">
+            {latestLog.text}
+          </p>
+        ) : null}
+        {linked && draft !== null ? (
+          <input
+            autoFocus
+            aria-label={`Progress on ${item.id}`}
+            placeholder="What happened? Press Enter to save"
+            value={draft}
+            maxLength={TODO_LOG_TEXT_MAX_LENGTH}
+            onChange={(event) => setDraft(event.target.value)}
+            onCompositionStart={() => {
+              composing.current = true;
+            }}
+            onCompositionEnd={() => {
+              composing.current = false;
+            }}
+            onKeyDown={(event) => {
+              if (composing.current || event.nativeEvent.isComposing) return;
+              if (isNonImeKey(event, "Escape")) {
+                event.preventDefault();
+                setDraft(null);
+                return;
+              }
+              if (!isNonImeKey(event, "Enter")) return;
+              event.preventDefault();
+              saveLog();
+            }}
+            className={`${fieldClassName} mt-1`}
+          />
+        ) : null}
+        {linked ? (
+          <div className="-ml-2 flex flex-wrap items-center gap-1">
+            <button
+              type="button"
+              aria-expanded={draft !== null}
+              className={quietButtonClassName}
+              onClick={() => setDraft(draft === null ? "" : null)}
+            >
+              Log progress
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              className={quietButtonClassName}
+              onClick={() =>
+                void run(
+                  () =>
+                    rpc.call("unlinkThread", { id: item.id, threadId }),
+                  `Could not unlink ${item.id}.`,
+                )
+              }
+            >
+              Unlink
+            </button>
+          </div>
+        ) : null}
+      </div>
+      {linked ? null : (
+        <button
+          type="button"
+          aria-label={`Link ${item.id} to this thread`}
+          title="Link to this thread"
+          disabled={busy}
+          className={quietButtonClassName}
+          onClick={() =>
+            void run(
+              () => rpc.call("linkThread", { id: item.id, threadId }),
+              `Could not link ${item.id}.`,
+            )
+          }
+        >
+          Link
+        </button>
+      )}
+    </li>
+  );
+}
+
+function ThreadTabSection({
+  title,
+  empty,
+  items,
+  lists,
+  threadId,
+  onChanged,
+  onError,
+}: {
+  title: string;
+  empty: string;
+  items: TodoItem[];
+  lists: TodoListSummary[];
+  threadId: string;
+  onChanged(): void;
+  onError(message: string): void;
+}) {
+  return (
+    <section aria-label={title} className="space-y-1.5">
+      <h2 className="px-1 text-xs font-semibold text-foreground">{title}</h2>
+      {items.length === 0 ? (
+        <p className="px-1 text-xs text-muted-foreground">{empty}</p>
+      ) : (
+        <ul className="m-0 list-none overflow-hidden rounded-xl border border-border bg-card p-0">
+          {items.map((item) => (
+            <ThreadTabRow
+              key={`${threadId}:${item.id}`}
+              item={item}
+              lists={lists}
+              threadId={threadId}
+              onChanged={onChanged}
+              onError={onError}
+            />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function ThreadTodoTab({ threadId }: ExperimentalThreadActionTabProps) {
+  const rpc = useRpc<typeof rpcContract>();
+  const navigate = useBbNavigate();
+  const [snapshot, setSnapshot] = useState<TodoSnapshot | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [revision, setRevision] = useState(0);
+
+  const refresh = useCallback(() => {
+    setActionError(null);
+    setRevision((value) => value + 1);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    rpc.call("listSnapshot", {}).then(
+      (next) => {
+        if (!active) return;
+        setSnapshot(next);
+        setLoadFailed(false);
+      },
+      () => {
+        if (active) setLoadFailed(true);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [rpc, revision]);
+
+  useRealtime(TODO_CHANGED_EVENT, refresh);
+
+  const isLinked = (item: TodoItem) =>
+    item.threads.some((link) => link.threadId === threadId);
+  const linked = snapshot
+    ? FORMAL_BUCKETS.flatMap((bucket) => snapshot.buckets[bucket]).filter(
+        isLinked,
+      )
+    : [];
+  const focus = snapshot
+    ? snapshot.buckets.focus.filter((item) => !isLinked(item))
+    : [];
+  const pending = snapshot
+    ? snapshot.counts.inbox + snapshot.counts.suggestions
+    : 0;
+
+  return (
+    <div className="h-full touch-manipulation overflow-y-auto bg-background text-foreground [--text-base:16px]">
+      <div className="space-y-3 px-2.5 py-3">
+        <QuickAdd inheritList={null} onAdded={refresh} onError={setActionError} />
+        {actionError ? (
+          <p role="alert" className="px-1 text-xs text-destructive">
+            {actionError}
+          </p>
+        ) : null}
+        {loadFailed ? (
+          <div
+            role="alert"
+            className="flex items-center justify-between gap-2 px-1 text-xs text-muted-foreground"
+          >
+            <span>Could not load todos.</span>
+            <button
+              type="button"
+              className={quietButtonClassName}
+              onClick={refresh}
+            >
+              Retry
+            </button>
+          </div>
+        ) : null}
+        {snapshot ? (
+          <>
+            <ThreadTabSection
+              title="This thread"
+              empty="No todos linked yet. Use Link on a todo below."
+              items={linked}
+              lists={snapshot.lists}
+              threadId={threadId}
+              onChanged={refresh}
+              onError={setActionError}
+            />
+            <ThreadTabSection
+              title="Focus"
+              empty="No other Focus todos."
+              items={focus}
+              lists={snapshot.lists}
+              threadId={threadId}
+              onChanged={refresh}
+              onError={setActionError}
+            />
+          </>
+        ) : loadFailed ? null : (
+          <p role="status" className="px-1 text-xs text-muted-foreground">
+            Loading…
+          </p>
+        )}
+        <button
+          type="button"
+          className={quietButtonClassName}
+          onClick={() => navigate.toPluginPanel("todo")}
+        >
+          {pending > 0
+            ? `Open Todo page · ${pending} agent suggestions`
+            : "Open Todo page"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function useTodoBadge(): ExperimentalBadge | null {
   const rpc = useRpc<typeof rpcContract>();
   const [counts, setCounts] = useState<TodoCounts | null>(null);
@@ -3151,5 +3466,15 @@ export default definePluginApp((app) => {
     path: "todo",
     component: TodoPanel,
     experimental_useBadge: useTodoBadge,
+  });
+  app.slots.experimental_tab({
+    context: { kind: "thread" },
+    availability: "action",
+    experimental_pinned: true,
+    id: "thread-todo",
+    title: "Todo",
+    icon: "ListChecks",
+    layout: "flush",
+    component: ThreadTodoTab,
   });
 });
