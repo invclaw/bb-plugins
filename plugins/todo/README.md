@@ -165,17 +165,9 @@ is therefore not registered. Revisit when the host SDK exposes that slot.
 
 ## Thread side tab
 
-A pinned `Todo` tab in every thread's right panel, for keeping todos while the
-conversation stays visible. It has the same quick add as the panel, then two
-lists:
-
-- **This thread**: open formal todos linked to the current thread, with the
-  latest progress log, complete, `Log progress` (Enter saves, Escape cancels)
-  and `Unlink`.
-- **Focus**: the other `focus` todos, with complete and `Link`.
-
-Inbox and suggestion triage, editing, reordering, batch actions, completed
-items and history stay on the Todo page, which the tab links to.
+A pinned `Todo` tab in every thread's right panel renders the same panel as the
+Todo page, so todos stay usable while the conversation is visible. The item
+editor switches to two columns by the panel's own width, not the window's.
 
 ## Panel RPC and realtime
 

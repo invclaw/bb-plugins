@@ -27,7 +27,7 @@ for (const key of keys) {
 
 const { loadPluginApp, renderSlot } =
   await import("@get-bb/plugin-sdk/testing/app");
-const { fireEvent, waitFor, within } = await import("@testing-library/react");
+const { fireEvent, waitFor } = await import("@testing-library/react");
 
 after(() => {
   dom.window.close();
@@ -203,14 +203,14 @@ test("inbox proposals can be marked done from the panel adjust controls", async 
   }
 });
 
-test("the thread tab links, logs and completes todos for its thread", async () => {
+test("the thread tab shows the same todos and sections as the page", async () => {
   const app = await loadPluginApp(() => import("./app.js"));
-  const item = (id: string, title: string, threadIds: string[]) => ({
+  const item = (id: string, title: string, bucket: "later" | "inbox") => ({
     id,
     seq: Number(id.slice(2)),
     title,
     notes: "",
-    bucket: "focus" as const,
+    bucket,
     proposalReason: null,
     listName: "",
     sectionName: "",
@@ -219,22 +219,12 @@ test("the thread tab links, logs and completes todos for its thread", async () =
     sortOrder: 1,
     createdAt: "2026-01-01",
     updatedAt: "2026-01-01",
-    threads: threadIds.map((threadId) => ({
-      threadId,
-      note: "",
-      linkedAt: "2026-01-01",
-    })),
+    threads: [],
     logs: [],
   });
-  const calls: Array<[string, unknown]> = [];
-  const mine = item("T-1", "Ship the tab", ["thr_here"]);
-  const other = item("T-2", "Write the docs", ["thr_other"]);
   const slot = renderSlot<
     { threadId: string; params: null },
-    Pick<
-      typeof rpcContract,
-      "listSnapshot" | "linkThread" | "addLog" | "setCompleted"
-    >
+    Pick<typeof rpcContract, "listSnapshot">
   >(
     // The registration list is a union over every tab context.
     app.tabs[0] as unknown as {
@@ -242,75 +232,36 @@ test("the thread tab links, logs and completes todos for its thread", async () =
     },
     { threadId: "thr_here", params: null },
     {
-      experimental_rpcContract: {
-        listSnapshot: rpcContract.listSnapshot,
-        linkThread: rpcContract.linkThread,
-        addLog: rpcContract.addLog,
-        setCompleted: rpcContract.setCompleted,
-      },
+      experimental_rpcContract: { listSnapshot: rpcContract.listSnapshot },
       rpc: {
         listSnapshot: () => ({
           buckets: {
-            focus: [mine, other],
-            later: [],
+            focus: [],
+            later: [item("T-1", "Read it later", "later")],
             waiting: [],
-            inbox: [],
+            inbox: [item("T-2", "Proposed by an agent", "inbox")],
           },
           done: [],
           suggestions: [],
           counts: {
-            focus: 2,
-            later: 0,
+            focus: 0,
+            later: 1,
             waiting: 0,
-            inbox: 0,
-            open: 2,
-            done: 0,
+            inbox: 1,
+            open: 1,
+            done: 3,
             suggestions: 0,
           },
           lists: [],
         }),
-        linkThread: (input) => {
-          calls.push(["linkThread", input]);
-          return other;
-        },
-        addLog: (input) => {
-          calls.push(["addLog", input]);
-          return mine;
-        },
-        setCompleted: (input) => {
-          calls.push(["setCompleted", input]);
-          return mine;
-        },
       },
     },
   );
   try {
-    const here = within(
-      await slot.findByRole("region", { name: "This thread" }),
-    );
-    const focus = within(slot.getByRole("region", { name: "Focus" }));
-    assert.ok(here.getByText("Ship the tab"));
-    assert.equal(here.queryByText("Write the docs"), null);
-    assert.equal(focus.queryByText("Ship the tab"), null);
-
-    fireEvent.click(
-      focus.getByRole("button", { name: "Link T-2 to this thread" }),
-    );
-    fireEvent.click(here.getByRole("button", { name: "Log progress" }));
-    const input = here.getByLabelText("Progress on T-1");
-    fireEvent.change(input, { target: { value: "Tests pass" } });
-    fireEvent.keyDown(input, { key: "Enter" });
-    await waitFor(() => assert.equal(calls.length, 2));
-    await waitFor(() =>
-      assert.equal(here.queryByLabelText("Progress on T-1"), null),
-    );
-    fireEvent.click(here.getByRole("checkbox", { name: "Complete T-1" }));
-    await waitFor(() => assert.equal(calls.length, 3));
-    assert.deepEqual(calls, [
-      ["linkThread", { id: "T-2", threadId: "thr_here" }],
-      ["addLog", { id: "T-1", text: "Tests pass", threadId: "thr_here" }],
-      ["setCompleted", { id: "T-1", completed: true }],
-    ]);
+    assert.ok(await slot.findByText("Read it later"));
+    assert.ok(slot.getByText("Proposed by an agent"));
+    assert.ok(slot.getByText("Agent suggestions"));
+    assert.ok(slot.getByRole("button", { name: /Completed/ }));
     await new Promise((resolve) => setTimeout(resolve, 20));
   } finally {
     slot.unmount();
