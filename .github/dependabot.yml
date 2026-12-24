@@ -9,6 +9,7 @@ updates:
       - /plugins/machine-gateway
       - /plugins/remote-bridge
       - /plugins/todo
+      - /plugins/custom-ai
       - /tools/agy-launch
     schedule:
       interval: weekly

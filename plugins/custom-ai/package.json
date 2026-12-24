@@ -1,0 +1,52 @@
+{
+  "name": "bb-plugin-custom-ai",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Thread titles and commit messages from any OpenAI-compatible, Anthropic, or Gemini HTTP API.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/invclaw/bb-plugins.git",
+    "directory": "plugins/custom-ai"
+  },
+  "engines": {
+    "bb": ">=0.47.0",
+    "bbPluginSdk": ">=0.6.75 <0.7.0"
+  },
+  "bb": {
+    "name": "Custom AI",
+    "description": "Thread titles and commit messages from any OpenAI-compatible, Anthropic, or Gemini HTTP API.",
+    "branding": {
+      "icon": "AiBrain01"
+    },
+    "server": "./src/server.ts",
+    "skills": [
+      "skills"
+    ]
+  },
+  "keywords": [
+    "bb-plugin"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "bb plugin build .",
+    "lint": "oxlint .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@get-bb/plugin-sdk": "https://github.com/hxy91819/bb/releases/download/fork-v0.52.0-20261220.1/bb-plugin-sdk-fork-v0.52.0-20261220.1.tgz",
+    "@types/node": "^22.0.0",
+    "better-sqlite3": "^12.0.0",
+    "cron-parser": "^5.5.0",
+    "hono": "^4.13.28",
+    "oxlint": "^1.96.0",
+    "prettier": "3.8.3",
+    "typescript": "^5.7.0",
+    "vitest": "^4.1.1"
+  }
+}

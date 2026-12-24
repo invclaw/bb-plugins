@@ -26,6 +26,10 @@
     {
       "name": "remote-bridge",
       "source": "./plugins/remote-bridge"
+    },
+    {
+      "name": "custom-ai",
+      "source": "./plugins/custom-ai"
     }
   ]
 }
