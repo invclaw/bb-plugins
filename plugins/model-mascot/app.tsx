@@ -11,7 +11,7 @@ import {
   experimental_THREAD_INFO_SECTION_GROUPS as SECTION_GROUPS,
   experimental_usePluginId,
   experimental_useProviders,
-  experimental_useThread,
+  experimental_useSidebarThreads,
   useComposer,
   useComposers,
   useSettings,
@@ -315,7 +315,8 @@ function useThreadMascotData(
   threadId: string,
   customRules: readonly CustomMappingRule[],
 ) {
-  const { thread } = experimental_useThread(threadId);
+  const { threads } = experimental_useSidebarThreads();
+  const thread = threads.find((entry) => entry.id === threadId);
   const composers = useComposers();
   const threadComposer = composers.find(
     (entry) =>
@@ -331,7 +332,7 @@ function useThreadMascotData(
   });
   const visualState = resolveThreadVisualState(
     thread?.status,
-    thread?.runtime?.displayStatus,
+    thread?.runtimeStatus,
     threadComposer?.isRunning ?? false,
   );
   return { mascot, model, providerName, visualState };
