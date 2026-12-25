@@ -1,0 +1,599 @@
+import { useEffect, useMemo, useState } from "react";
+import type {
+  ExperimentalThreadContextCardProps,
+  ExperimentalThreadRailProps,
+  PluginHomepageSectionProps,
+  PluginSettingsSectionProps,
+} from "@get-bb/plugin-sdk";
+import {
+  definePluginApp,
+  experimental_InfoSection as InfoSection,
+  experimental_THREAD_INFO_SECTION_GROUPS as SECTION_GROUPS,
+  experimental_usePluginId,
+  experimental_useProviders,
+  experimental_useThread,
+  useComposer,
+  useComposers,
+  useSettings,
+} from "@get-bb/plugin-sdk/app";
+import {
+  MASCOT_CATALOG,
+  MASCOT_SIZES,
+  mascotAssetFile,
+  parseCustomMappings,
+  resolveMascot,
+  type CustomMappingRule,
+  type MascotDefinition,
+  type MascotSize,
+  type MascotState,
+} from "./mascots.js";
+import "./app.css";
+
+interface MascotSettings {
+  readonly showOnNewThread: boolean;
+  readonly showInThreadCard: boolean;
+  readonly showInThreadRail: boolean;
+  readonly animateWhenRunning: boolean;
+  readonly mascotSize: MascotSize;
+  readonly customRules: readonly CustomMappingRule[];
+  readonly customMappingErrors: readonly string[];
+}
+
+function readBoolean(value: unknown, fallback: boolean): boolean {
+  return typeof value === "boolean" ? value : fallback;
+}
+
+function readMascotSize(value: unknown): MascotSize {
+  if (
+    typeof value === "string" &&
+    (MASCOT_SIZES as readonly string[]).includes(value)
+  ) {
+    return value as MascotSize;
+  }
+  return "medium";
+}
+
+function useMascotSettings(): MascotSettings {
+  const { values } = useSettings();
+  const safeValues = values ?? {};
+  const rawMappings =
+    typeof safeValues.customMappings === "string"
+      ? safeValues.customMappings
+      : "";
+  const parsed = useMemo(() => parseCustomMappings(rawMappings), [rawMappings]);
+  return {
+    showOnNewThread: readBoolean(safeValues.showOnNewThread, true),
+    showInThreadCard: readBoolean(safeValues.showInThreadCard, true),
+    showInThreadRail: readBoolean(safeValues.showInThreadRail, false),
+    animateWhenRunning: readBoolean(safeValues.animateWhenRunning, true),
+    mascotSize: readMascotSize(safeValues.mascotSize),
+    customRules: parsed.rules,
+    customMappingErrors: parsed.errors,
+  };
+}
+
+function mascotAssetUrl(
+  pluginId: string,
+  mascot: MascotDefinition,
+  state: MascotState = "idle",
+): string {
+  return `/api/v1/plugins/${encodeURIComponent(pluginId)}/http/assets/${mascotAssetFile(mascot.id, state)}`;
+}
+
+type ThreadVisualState = "idle" | "running" | "error";
+
+function resolveThreadVisualState(
+  status: string | undefined,
+  displayStatus: string | undefined,
+  isComposerRunning: boolean,
+): ThreadVisualState {
+  if (
+    isComposerRunning ||
+    status === "active" ||
+    status === "starting" ||
+    displayStatus === "active" ||
+    displayStatus === "starting" ||
+    displayStatus === "provisioning"
+  ) {
+    return "running";
+  }
+  if (status === "error" || displayStatus === "error") {
+    return "error";
+  }
+  return "idle";
+}
+
+function useResolvedMascot(args: {
+  model?: string | null;
+  providerId?: string | null;
+  customRules: readonly CustomMappingRule[];
+}): {
+  mascot: MascotDefinition | null;
+  providerName: string | null;
+} {
+  const { providers } = experimental_useProviders();
+  const provider = args.providerId
+    ? providers.find((item) => item.id === args.providerId)
+    : undefined;
+  const mascot = useMemo(
+    () =>
+      resolveMascot(
+        {
+          model: args.model,
+          providerId: args.providerId,
+          providerDisplayName: provider?.displayName,
+          providerFamily: provider?.family,
+        },
+        args.customRules,
+      ),
+    [
+      args.model,
+      args.providerId,
+      args.customRules,
+      provider?.displayName,
+      provider?.family,
+    ],
+  );
+  return {
+    mascot,
+    providerName: provider?.displayName ?? args.providerId ?? null,
+  };
+}
+
+const NEW_THREAD_SIZE_CLASS: Readonly<Record<MascotSize, string>> = {
+  compact: "h-36 w-36",
+  medium: "h-48 w-48",
+  large: "h-60 w-60",
+};
+
+const CARD_SIZE_CLASS: Readonly<Record<MascotSize, string>> = {
+  compact: "h-24 w-24",
+  medium: "h-32 w-32",
+  large: "h-40 w-40",
+};
+
+const RAIL_SIZE_CLASS: Readonly<Record<MascotSize, string>> = {
+  compact: "h-16 w-16",
+  medium: "h-20 w-20",
+  large: "h-24 w-24",
+};
+
+function SparkleGlyph({ className }: { className: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 16 16"
+      fill="currentColor"
+      className={`h-3 w-3 ${className}`}
+    >
+      <path d="M8 1.2l1.45 4.35L13.8 7l-4.35 1.45L8 12.8 6.55 8.45 2.2 7l4.35-1.45L8 1.2z" />
+    </svg>
+  );
+}
+
+function MascotFigure({
+  mascot,
+  pluginId,
+  sizeClass,
+  visualState,
+  animate,
+  compactIndicators = false,
+}: {
+  mascot: MascotDefinition;
+  pluginId: string;
+  sizeClass: string;
+  visualState: ThreadVisualState;
+  animate: boolean;
+  compactIndicators?: boolean;
+}) {
+  const isRunning = visualState === "running";
+  const isError = visualState === "error";
+  const mascotState: MascotState = isRunning
+    ? "working"
+    : isError
+      ? "error"
+      : "idle";
+  const motionClass = !animate
+    ? ""
+    : isRunning
+      ? "mm-sprite-running"
+      : isError
+        ? "mm-sprite-error"
+        : "mm-sprite-idle";
+
+  useEffect(() => {
+    for (const state of ["working", "error"] as const) {
+      const pre = new Image();
+      pre.src = mascotAssetUrl(pluginId, mascot, state);
+    }
+  }, [pluginId, mascot]);
+
+  return (
+    <div key={mascot.id} className="mm-enter mm-stage">
+      {isRunning && animate ? <span aria-hidden="true" className="mm-aura" /> : null}
+      <img
+        src={mascotAssetUrl(pluginId, mascot, mascotState)}
+        alt={`${mascot.displayName} mascot`}
+        draggable={false}
+        className={`mm-sprite object-contain ${sizeClass} ${motionClass}`}
+      />
+      {isRunning && animate && !compactIndicators ? (
+        <>
+          <span aria-hidden="true" className="mm-bubble">
+            <span className="mm-bubble-dot" />
+            <span className="mm-bubble-dot mm-bubble-dot-2" />
+            <span className="mm-bubble-dot mm-bubble-dot-3" />
+          </span>
+          <SparkleGlyph className="mm-sparkle mm-sparkle-left" />
+          <SparkleGlyph className="mm-sparkle mm-sparkle-right" />
+        </>
+      ) : null}
+      {isError && !compactIndicators ? (
+        <span
+          aria-hidden="true"
+          className="mm-bubble border-destructive/40 text-[11px] font-semibold leading-none text-destructive"
+        >
+          !
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+function StatusPill({
+  visualState,
+  animate,
+}: {
+  visualState: ThreadVisualState;
+  animate: boolean;
+}) {
+  if (visualState === "running") {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/60 px-2 py-0.5 text-[11px] font-medium text-foreground">
+        <span
+          aria-hidden="true"
+          className={`h-1.5 w-1.5 rounded-full bg-primary ${animate ? "mm-status-dot" : ""}`}
+        />
+        工作中
+      </span>
+    );
+  }
+  if (visualState === "error") {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full border border-destructive/30 bg-destructive/10 px-2 py-0.5 text-[11px] font-medium text-destructive">
+        出错
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center rounded-full px-1.5 py-0.5 text-[11px] text-muted-foreground">
+      待命
+    </span>
+  );
+}
+
+function NewThreadMascotHero(_props: PluginHomepageSectionProps) {
+  const settings = useMascotSettings();
+  const pluginId = experimental_usePluginId();
+  const composer = useComposer();
+  const selection = composer.selection;
+  const { mascot } = useResolvedMascot({
+    model: selection?.model,
+    providerId: selection?.providerId,
+    customRules: settings.customRules,
+  });
+
+  if (!settings.showOnNewThread || !mascot) return null;
+
+  const modelLabel = selection?.model?.trim() || null;
+
+  return (
+    <div
+      data-model-mascot-hero=""
+      className="pointer-events-none flex flex-col items-center justify-center py-6"
+    >
+      <MascotFigure
+        mascot={mascot}
+        pluginId={pluginId}
+        sizeClass={NEW_THREAD_SIZE_CLASS[settings.mascotSize]}
+        visualState="idle"
+        animate={settings.animateWhenRunning}
+      />
+      <div className="mt-1.5 flex max-w-full items-center gap-1.5 text-xs text-muted-foreground">
+        <span className="font-medium text-foreground/85">
+          {mascot.displayName}
+        </span>
+        {modelLabel ? (
+          <span className="max-w-64 truncate opacity-75">· {modelLabel}</span>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function useThreadMascotData(
+  threadId: string,
+  customRules: readonly CustomMappingRule[],
+) {
+  const { thread } = experimental_useThread(threadId);
+  const composers = useComposers();
+  const threadComposer = composers.find(
+    (entry) =>
+      entry.scope.kind === "thread" && entry.scope.threadId === threadId,
+  );
+  const model = threadComposer?.selection?.model ?? null;
+  const providerId =
+    threadComposer?.selection?.providerId ?? thread?.providerId ?? null;
+  const { mascot, providerName } = useResolvedMascot({
+    model,
+    providerId,
+    customRules,
+  });
+  const visualState = resolveThreadVisualState(
+    thread?.status,
+    thread?.runtime?.displayStatus,
+    threadComposer?.isRunning ?? false,
+  );
+  return { mascot, model, providerName, visualState };
+}
+
+function ThreadMascotCardSection({
+  threadId,
+}: ExperimentalThreadContextCardProps) {
+  const settings = useMascotSettings();
+  const pluginId = experimental_usePluginId();
+  const { mascot, model, providerName, visualState } = useThreadMascotData(
+    threadId,
+    settings.customRules,
+  );
+
+  if (!settings.showInThreadCard || !mascot) return null;
+
+  const detailText = model || providerName || mascot.subtitle;
+
+  return (
+    <InfoSection
+      label={mascot.displayName}
+      trailing={
+        <StatusPill
+          visualState={visualState}
+          animate={settings.animateWhenRunning}
+        />
+      }
+    >
+      <div className="flex flex-col items-center px-2 pb-1.5 pt-1">
+        <MascotFigure
+          mascot={mascot}
+          pluginId={pluginId}
+          sizeClass={CARD_SIZE_CLASS[settings.mascotSize]}
+          visualState={visualState}
+          animate={settings.animateWhenRunning}
+        />
+        <span
+          className="mt-1 max-w-full truncate text-[11px] text-muted-foreground"
+          title={detailText}
+        >
+          {detailText}
+        </span>
+      </div>
+    </InfoSection>
+  );
+}
+
+function ThreadMascotRailItem({
+  threadId,
+  visible,
+}: ExperimentalThreadRailProps) {
+  const settings = useMascotSettings();
+  const pluginId = experimental_usePluginId();
+  const { mascot, visualState } = useThreadMascotData(
+    threadId,
+    settings.customRules,
+  );
+
+  if (!visible || !settings.showInThreadRail || !mascot) return null;
+
+  return (
+    <div
+      className="flex flex-col items-center gap-1 pt-2"
+      title={`${mascot.displayName}${visualState === "running" ? " · 工作中" : ""}`}
+    >
+      <MascotFigure
+        mascot={mascot}
+        pluginId={pluginId}
+        sizeClass={RAIL_SIZE_CLASS[settings.mascotSize]}
+        visualState={visualState}
+        animate={settings.animateWhenRunning}
+        compactIndicators
+      />
+    </div>
+  );
+}
+
+function MascotSettingsPreview(_props: PluginSettingsSectionProps) {
+  const settings = useMascotSettings();
+  const pluginId = experimental_usePluginId();
+  const [probe, setProbe] = useState("");
+  const [previewState, setPreviewState] = useState<MascotState>("idle");
+  const matched = useMemo(() => {
+    const trimmed = probe.trim();
+    if (!trimmed) return null;
+    return resolveMascot(
+      { model: trimmed, providerId: trimmed },
+      settings.customRules,
+    );
+  }, [probe, settings.customRules]);
+
+  return (
+    <div className="space-y-4">
+      <div className="rounded-lg border border-border bg-card p-3">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <div>
+            <div className="text-xs font-medium text-foreground">
+              自定义映射格式说明
+            </div>
+            <div className="text-xs text-muted-foreground">
+              在上方「Custom model/provider mappings」中每行写一条{" "}
+              <code className="rounded bg-muted px-1 py-0.5 text-[11px]">
+                关键词 = 角色ID
+              </code>
+              （如{" "}
+              <code className="rounded bg-muted px-1 py-0.5 text-[11px]">
+                acp-codebuddy = glm
+              </code>
+              ），支持 <code className="text-[11px]">#</code> 注释，优先于内置规则。
+            </div>
+          </div>
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <input
+            type="text"
+            value={probe}
+            onChange={(event) => setProbe(event.target.value)}
+            placeholder="输入任意模型名或 Provider ID 测试匹配，例如 Gemini Neon / acp-codebuddy"
+            className="h-8 min-w-64 flex-1 rounded-md border border-border bg-background px-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+          />
+          {probe.trim() ? (
+            <div className="flex items-center gap-2 rounded-md border border-border bg-muted/40 px-2.5 py-1 text-xs">
+              {matched ? (
+                <>
+                  <img
+                    src={mascotAssetUrl(pluginId, matched, previewState)}
+                    alt={matched.displayName}
+                    className="h-6 w-6 object-contain"
+                  />
+                  <span className="font-medium text-foreground">
+                    {matched.displayName}
+                  </span>
+                  <span className="text-muted-foreground">({matched.id})</span>
+                </>
+              ) : (
+                <span className="text-muted-foreground">未命中（默认隐藏）</span>
+              )}
+            </div>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-medium text-muted-foreground">
+          预览状态（8 位角色 × 3 态）
+        </span>
+        <div className="inline-flex rounded-md border border-border bg-muted/40 p-0.5 text-xs">
+          {(
+            [
+              ["idle", "待命"],
+              ["working", "工作中"],
+              ["error", "出错"],
+            ] as const
+          ).map(([stateKey, label]) => (
+            <button
+              key={stateKey}
+              type="button"
+              onClick={() => setPreviewState(stateKey)}
+              className={`rounded px-2.5 py-1 text-xs transition-colors ${
+                previewState === stateKey
+                  ? "bg-background font-medium text-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {MASCOT_CATALOG.map((mascot) => (
+          <div
+            key={mascot.id}
+            className="flex flex-col items-center rounded-lg border border-border bg-card p-3 text-center"
+          >
+            <img
+              src={mascotAssetUrl(pluginId, mascot, previewState)}
+              alt={`${mascot.displayName} (${previewState})`}
+              draggable={false}
+              className="mm-sprite h-24 w-24 object-contain"
+            />
+            <div className="mt-1.5 text-xs font-medium text-foreground">
+              {mascot.displayName}
+            </div>
+            <div className="text-[11px] text-muted-foreground">
+              ID: <code className="rounded bg-muted px-1">{mascot.id}</code>
+            </div>
+            <div
+              className="mt-1 line-clamp-2 text-[10px] text-muted-foreground/80"
+              title={mascot.defaultKeywords.join(", ")}
+            >
+              {mascot.defaultKeywords.slice(0, 4).join(" · ")}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const HOMEPAGE_SLOT_ID = "mascot-hero";
+
+export default definePluginApp((app) => {
+  app.contentScripts.register({
+    id: "mascot-homepage-layout",
+    mount({ pluginId }) {
+      const anchor = `plugin-homepage:${pluginId}:${HOMEPAGE_SLOT_ID}`;
+      const escapedAnchor = anchor.replaceAll("\\", "\\\\").replaceAll('"', '\\"');
+      const sectionSelector = `section[id="${escapedAnchor}"]`;
+      const style = document.createElement("style");
+      style.dataset.modelMascotHomepage = "";
+      style.textContent = `
+${sectionSelector} > h2 {
+  display: none;
+}
+${sectionSelector}:not(:has([data-model-mascot-hero])) {
+  display: none;
+}
+[data-testid="plugin-homepage-sections"]:has(> ${sectionSelector}:only-child) {
+  margin-top: 0;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+[data-testid="plugin-homepage-sections"]:has(> ${sectionSelector}:only-child:not(:has([data-model-mascot-hero]))) {
+  display: none;
+}
+`.trim();
+      document.head.appendChild(style);
+      return () => style.remove();
+    },
+  });
+
+  app.slots.homepageSection({
+    id: HOMEPAGE_SLOT_ID,
+    title: "Model Mascot",
+    component: NewThreadMascotHero,
+  });
+
+  app.slots.experimental_threadContextItem({
+    id: "thread-mascot",
+    title: "Mascot",
+    group: SECTION_GROUPS.related,
+    order: 90,
+    card: {
+      section: ThreadMascotCardSection,
+    },
+  });
+
+  app.slots.experimental_threadRail({
+    id: "mascot-rail",
+    order: 90,
+    component: ThreadMascotRailItem,
+  });
+
+  app.slots.settingsSection({
+    id: "mascot-gallery",
+    title: "Mascot Gallery & Mapping Tester",
+    description: "Preview all 8 chibi mascots and test model/provider matching rules.",
+    component: MascotSettingsPreview,
+  });
+});

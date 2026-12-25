@@ -1,0 +1,21 @@
+# Model Mascot (`bb-plugin-model-mascot`)
+
+Display chibi (Q-version) model mascots in BB based on the selected or active model/provider:
+
+- **Above the new-thread composer** (floating, borderless, updates live as you switch providers or models)
+- **In the thread context card** (right-side card beside wide conversations, with live `思考中` / `待命` / `出错` status and gentle running animation)
+- Optional switches in **Settings → Model Mascot** for right thread rail, size (`compact` / `medium` / `large`), running animation, and custom `pattern = mascot` mappings.
+
+## Included mascots
+
+`claude`, `gpt`, `gemini`, `deepseek`, `qwen`, `kimi`, `glm`, `grok` (all head-size-normalized 512×512 transparent WebP assets).
+
+## Development
+
+```bash
+npm install
+npm run typecheck
+npm test
+bb plugin build .
+bb plugin install . --yes
+```

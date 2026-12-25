@@ -1,0 +1,44 @@
+{
+  "name": "bb-plugin-model-mascot",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "description": "Display chibi model mascots above the new-thread composer and in the thread context card.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/invclaw/bb-plugins.git",
+    "directory": "plugins/model-mascot"
+  },
+  "engines": {
+    "bbPluginSdk": ">=0.6.75 <0.7.0"
+  },
+  "bb": {
+    "name": "Model Mascot",
+    "description": "Display chibi model mascots above the new-thread composer and in the thread context card.",
+    "branding": {
+      "icon": "./assets/icon.svg"
+    },
+    "server": "./server.ts",
+    "app": "./app.tsx",
+    "skills": []
+  },
+  "scripts": {
+    "build": "bb plugin build .",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test *.test.ts"
+  },
+  "dependencies": {
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@get-bb/plugin-sdk": "https://github.com/hxy91819/bb/releases/download/fork-v0.52.0-20261220.1/bb-plugin-sdk-fork-v0.52.0-20261220.1.tgz",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.7.0"
+  }
+}

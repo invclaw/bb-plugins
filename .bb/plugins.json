@@ -26,6 +26,10 @@
     {
       "name": "remote-bridge",
       "source": "./plugins/remote-bridge"
+    },
+    {
+      "name": "model-mascot",
+      "source": "./plugins/model-mascot"
     }
   ]
 }

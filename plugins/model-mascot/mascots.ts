@@ -1,0 +1,283 @@
+export const MASCOT_IDS = [
+  "claude",
+  "gpt",
+  "gemini",
+  "deepseek",
+  "qwen",
+  "kimi",
+  "glm",
+  "grok",
+] as const;
+
+export type MascotId = (typeof MASCOT_IDS)[number];
+
+export interface MascotDefinition {
+  readonly id: MascotId;
+  readonly displayName: string;
+  readonly subtitle: string;
+  readonly assetFile: `${MascotId}.webp`;
+  readonly defaultKeywords: readonly string[];
+}
+
+export const MASCOT_CATALOG: readonly MascotDefinition[] = [
+  {
+    id: "claude",
+    displayName: "Claude",
+    subtitle: "Anthropic",
+    assetFile: "claude.webp",
+    defaultKeywords: ["claude", "anthropic", "sonnet", "opus", "haiku"],
+  },
+  {
+    id: "gpt",
+    displayName: "ChatGPT",
+    subtitle: "OpenAI",
+    assetFile: "gpt.webp",
+    defaultKeywords: ["gpt", "chatgpt", "openai", "codex", "o1", "o3", "o4"],
+  },
+  {
+    id: "gemini",
+    displayName: "Gemini",
+    subtitle: "Google",
+    assetFile: "gemini.webp",
+    defaultKeywords: [
+      "gemini",
+      "google",
+      "antigravity",
+      "acp-agy",
+      "neon",
+      "helium",
+      "carbon",
+      "hydrogen",
+      "argon",
+      "gemma",
+    ],
+  },
+  {
+    id: "deepseek",
+    displayName: "DeepSeek",
+    subtitle: "DeepSeek",
+    assetFile: "deepseek.webp",
+    defaultKeywords: ["deepseek", "acp-dsh", "dsh"],
+  },
+  {
+    id: "qwen",
+    displayName: "Qwen",
+    subtitle: "Alibaba Cloud",
+    assetFile: "qwen.webp",
+    defaultKeywords: ["qwen", "qwq", "tongyi"],
+  },
+  {
+    id: "kimi",
+    displayName: "Kimi",
+    subtitle: "Moonshot AI",
+    assetFile: "kimi.webp",
+    defaultKeywords: ["kimi", "moonshot"],
+  },
+  {
+    id: "glm",
+    displayName: "Z.ai",
+    subtitle: "GLM",
+    assetFile: "glm.webp",
+    defaultKeywords: ["glm", "zhipu", "chatglm", "z.ai", "zai"],
+  },
+  {
+    id: "grok",
+    displayName: "Grok",
+    subtitle: "xAI",
+    assetFile: "grok.webp",
+    defaultKeywords: ["grok", "xai", "acp-grok"],
+  },
+];
+
+export const MASCOT_BY_ID: Readonly<Record<MascotId, MascotDefinition>> =
+  Object.fromEntries(MASCOT_CATALOG.map((item) => [item.id, item])) as Record<
+    MascotId,
+    MascotDefinition
+  >;
+
+export const MASCOT_SIZES = ["compact", "medium", "large"] as const;
+export type MascotSize = (typeof MASCOT_SIZES)[number];
+
+export const MASCOT_STATES = ["idle", "working", "error"] as const;
+export type MascotState = (typeof MASCOT_STATES)[number];
+
+export function mascotAssetFile(id: MascotId, state: MascotState = "idle"): string {
+  return state === "idle" ? `${id}.webp` : `${id}-${state}.webp`;
+}
+
+export interface CustomMappingRule {
+  readonly pattern: string;
+  readonly mascotId: MascotId;
+}
+
+export interface ParsedCustomMappings {
+  readonly rules: readonly CustomMappingRule[];
+  readonly errors: readonly string[];
+}
+
+const MASCOT_ALIASES: Readonly<Record<string, MascotId>> = {
+  claude: "claude",
+  anthropic: "claude",
+  gpt: "gpt",
+  chatgpt: "gpt",
+  openai: "gpt",
+  codex: "gpt",
+  gemini: "gemini",
+  google: "gemini",
+  deepseek: "deepseek",
+  qwen: "qwen",
+  kimi: "kimi",
+  moonshot: "kimi",
+  glm: "glm",
+  zai: "glm",
+  "z.ai": "glm",
+  zhipu: "glm",
+  grok: "grok",
+  xai: "grok",
+};
+
+export function normalizeMascotId(raw: string): MascotId | null {
+  const key = raw.trim().toLowerCase();
+  return MASCOT_ALIASES[key] ?? null;
+}
+
+/**
+ * Parse multiline custom mapping text.
+ * Each non-empty, non-comment (`#`) line uses `pattern = mascotId` (or `pattern: mascotId`).
+ */
+export function parseCustomMappings(input: string): ParsedCustomMappings {
+  const rules: CustomMappingRule[] = [];
+  const errors: string[] = [];
+  const lines = input.split(/\r?\n/);
+  for (let index = 0; index < lines.length; index += 1) {
+    const trimmed = lines[index]!.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const match = trimmed.match(/^(.+?)\s*[=:]\s*([^\s#]+)$/);
+    if (!match) {
+      errors.push(
+        `Line ${index + 1}: expected "pattern = mascot" (e.g. "my-model = claude").`,
+      );
+      continue;
+    }
+    const pattern = match[1]!.trim().toLowerCase();
+    const rawTarget = match[2]!.trim();
+    if (!pattern) {
+      errors.push(`Line ${index + 1}: pattern cannot be empty.`);
+      continue;
+    }
+    const mascotId = normalizeMascotId(rawTarget);
+    if (!mascotId) {
+      errors.push(
+        `Line ${index + 1}: unknown mascot "${rawTarget}". Valid: ${MASCOT_IDS.join(", ")}.`,
+      );
+      continue;
+    }
+    rules.push({ pattern, mascotId });
+  }
+  return { rules, errors };
+}
+
+interface MatcherRule {
+  readonly mascotId: MascotId;
+  readonly pattern: RegExp;
+}
+
+const MODEL_MATCHERS: readonly MatcherRule[] = [
+  { mascotId: "claude", pattern: /(?:^|[^a-z])(claude|anthropic|sonnet|opus|haiku)(?:[^a-z]|$)/i },
+  { mascotId: "gemini", pattern: /(?:^|[^a-z])(gemini|gemma|neon|helium|carbon|hydrogen|argon)(?:[^a-z]|$)/i },
+  { mascotId: "deepseek", pattern: /(?:^|[^a-z])(deepseek|dsh)(?:[^a-z]|$)/i },
+  { mascotId: "qwen", pattern: /(?:^|[^a-z])(qwen|qwq|tongyi)(?:[^a-z]|$)/i },
+  { mascotId: "kimi", pattern: /(?:^|[^a-z])(kimi|moonshot)(?:[^a-z]|$)/i },
+  { mascotId: "glm", pattern: /(?:^|[^a-z])(glm|chatglm|zhipu|zai)(?:[^a-z]|$)|z\.ai/i },
+  { mascotId: "grok", pattern: /(?:^|[^a-z])(grok|xai)(?:[^a-z]|$)/i },
+  {
+    mascotId: "gpt",
+    pattern:
+      /(?:^|[^a-z])(gpt|chatgpt|openai|codex)(?:[^a-z]|$)|(?:^|[^a-z0-9])o[134](?:[^a-z0-9]|$)/i,
+  },
+];
+
+const PROVIDER_MATCHERS: readonly MatcherRule[] = [
+  { mascotId: "claude", pattern: /(?:^|[^a-z])(claude|anthropic)(?:[^a-z]|$)/i },
+  { mascotId: "gpt", pattern: /(?:^|[^a-z])(codex|openai|chatgpt|gpt)(?:[^a-z]|$)/i },
+  { mascotId: "gemini", pattern: /(?:^|[^a-z])(agy|antigravity|gemini|google)(?:[^a-z]|$)/i },
+  { mascotId: "deepseek", pattern: /(?:^|[^a-z])(deepseek|dsh)(?:[^a-z]|$)/i },
+  { mascotId: "qwen", pattern: /(?:^|[^a-z])(qwen|tongyi)(?:[^a-z]|$)/i },
+  { mascotId: "kimi", pattern: /(?:^|[^a-z])(kimi|moonshot)(?:[^a-z]|$)/i },
+  { mascotId: "glm", pattern: /(?:^|[^a-z])(glm|zhipu|zai)(?:[^a-z]|$)|z\.ai/i },
+  { mascotId: "grok", pattern: /(?:^|[^a-z])(grok|xai)(?:[^a-z]|$)/i },
+];
+
+export interface MascotMatchInput {
+  readonly model?: string | null;
+  readonly providerId?: string | null;
+  readonly providerDisplayName?: string | null;
+  readonly providerFamily?: string | null;
+}
+
+function matchCustom(
+  haystacks: readonly string[],
+  rules: readonly CustomMappingRule[],
+): MascotId | null {
+  for (const haystack of haystacks) {
+    const normalized = haystack.trim().toLowerCase();
+    if (!normalized) continue;
+    for (const rule of rules) {
+      if (normalized.includes(rule.pattern)) {
+        return rule.mascotId;
+      }
+    }
+  }
+  return null;
+}
+
+function matchRegexes(
+  haystacks: readonly string[],
+  matchers: readonly MatcherRule[],
+): MascotId | null {
+  for (const haystack of haystacks) {
+    const normalized = haystack.trim();
+    if (!normalized) continue;
+    for (const matcher of matchers) {
+      if (matcher.pattern.test(normalized)) {
+        return matcher.mascotId;
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Resolve which mascot corresponds to a selected or active model/provider.
+ * Priority:
+ *   1. User custom rules against model, then provider metadata
+ *   2. Built-in model name keywords (important for multi-model providers like Antigravity/Cursor/Pi)
+ *   3. Built-in provider id / displayName / family fallback
+ */
+export function resolveMascot(
+  input: MascotMatchInput,
+  customRules: readonly CustomMappingRule[] = [],
+): MascotDefinition | null {
+  const modelCandidates = [input.model ?? ""].filter(Boolean);
+  const providerCandidates = [
+    input.providerId ?? "",
+    input.providerDisplayName ?? "",
+    input.providerFamily ?? "",
+  ].filter(Boolean);
+
+  if (customRules.length > 0) {
+    const customHit = matchCustom(
+      [...modelCandidates, ...providerCandidates],
+      customRules,
+    );
+    if (customHit) return MASCOT_BY_ID[customHit];
+  }
+
+  const modelHit = matchRegexes(modelCandidates, MODEL_MATCHERS);
+  if (modelHit) return MASCOT_BY_ID[modelHit];
+
+  const providerHit = matchRegexes(providerCandidates, PROVIDER_MATCHERS);
+  if (providerHit) return MASCOT_BY_ID[providerHit];
+
+  return null;
+}
