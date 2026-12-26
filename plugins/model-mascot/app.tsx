@@ -72,8 +72,30 @@ function readMascotSize(value: unknown): MascotSize {
   return "medium";
 }
 
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(() =>
+    typeof window !== "undefined" && typeof window.matchMedia === "function"
+      ? window.matchMedia(REDUCED_MOTION_QUERY).matches
+      : false,
+  );
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return;
+    }
+    const media = window.matchMedia(REDUCED_MOTION_QUERY);
+    setReduced(media.matches);
+    const onChange = (event: MediaQueryListEvent) => setReduced(event.matches);
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  }, []);
+  return reduced;
+}
+
 function useMascotSettings(): MascotSettings {
   const { values } = useSettings();
+  const prefersReducedMotion = usePrefersReducedMotion();
   const safeValues = values ?? {};
   const rawMappings =
     typeof safeValues.customMappings === "string"
@@ -86,7 +108,8 @@ function useMascotSettings(): MascotSettings {
     showInThreadCard: readBoolean(safeValues.showInThreadCard, true),
     showInThreadRail: readBoolean(safeValues.showInThreadRail, false),
     useAinaFallback: readBoolean(safeValues.useAinaFallback, true),
-    animateWhenRunning: readBoolean(safeValues.animateWhenRunning, true),
+    animateWhenRunning:
+      readBoolean(safeValues.animateWhenRunning, true) && !prefersReducedMotion,
     mascotSize: readMascotSize(safeValues.mascotSize),
     perchEasterEggChance: readPercentage(safeValues.perchEasterEggChance, 15),
     customRules: parsed.rules,

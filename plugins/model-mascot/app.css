@@ -396,9 +396,38 @@
   backdrop-filter: blur(12px);
 }
 
+/* Follow platform hidden-document and inert pause contract (matches activity-motion.css) */
+:root[data-bb-document-hidden] :is(
+  .mm-aura,
+  .mm-floating-chibi-aura,
+  .mm-sprite-idle,
+  .mm-sprite-running,
+  .mm-sprite-error,
+  .mm-sprite-sitting,
+  .mm-bubble,
+  .mm-bubble-dot,
+  .mm-sparkle,
+  .mm-status-dot
+),
+[inert] :is(
+  .mm-aura,
+  .mm-floating-chibi-aura,
+  .mm-sprite-idle,
+  .mm-sprite-running,
+  .mm-sprite-error,
+  .mm-sprite-sitting,
+  .mm-bubble,
+  .mm-bubble-dot,
+  .mm-sparkle,
+  .mm-status-dot
+) {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mm-enter,
   .mm-aura,
+  .mm-floating-chibi-aura,
   .mm-sprite-idle,
   .mm-sprite-running,
   .mm-sprite-error,
@@ -410,7 +439,13 @@
   .mm-status-dot {
     animation: none;
   }
-  .mm-hero-mover-hopping {
+  .mm-hero-mover-hopping,
+  .mm-floating-mascot,
+  .mm-header-avatar {
     transition: none;
+  }
+  .mm-floating-mascot:hover,
+  .mm-floating-mascot:active {
+    transform: none;
   }
 }
