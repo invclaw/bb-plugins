@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import type {
   ExperimentalThreadContextCardProps,
+  ExperimentalThreadContextSegmentInput,
+  ExperimentalThreadContextSegmentProps,
   ExperimentalThreadRailProps,
   PluginHomepageSectionProps,
   PluginSettingsSectionProps,
@@ -32,6 +34,7 @@ import "./app.css";
 interface MascotSettings {
   readonly showOnNewThread: boolean;
   readonly showInThreadCard: boolean;
+  readonly showInThreadBanner: boolean;
   readonly showInThreadRail: boolean;
   readonly animateWhenRunning: boolean;
   readonly mascotSize: MascotSize;
@@ -64,6 +67,7 @@ function useMascotSettings(): MascotSettings {
   return {
     showOnNewThread: readBoolean(safeValues.showOnNewThread, true),
     showInThreadCard: readBoolean(safeValues.showInThreadCard, true),
+    showInThreadBanner: readBoolean(safeValues.showInThreadBanner, true),
     showInThreadRail: readBoolean(safeValues.showInThreadRail, false),
     animateWhenRunning: readBoolean(safeValues.animateWhenRunning, true),
     mascotSize: readMascotSize(safeValues.mascotSize),
@@ -141,9 +145,9 @@ function useResolvedMascot(args: {
 }
 
 const NEW_THREAD_SIZE_CLASS: Readonly<Record<MascotSize, string>> = {
-  compact: "h-36 w-36",
-  medium: "h-48 w-48",
-  large: "h-60 w-60",
+  compact: "h-24 w-24 sm:h-36 sm:w-36",
+  medium: "h-28 w-28 sm:h-48 sm:w-48",
+  large: "h-36 w-36 sm:h-60 sm:w-60",
 };
 
 const CARD_SIZE_CLASS: Readonly<Record<MascotSize, string>> = {
@@ -297,7 +301,7 @@ function NewThreadMascotHero(_props: PluginHomepageSectionProps) {
   return (
     <div
       data-model-mascot-hero=""
-      className="pointer-events-none flex flex-col items-center justify-center py-6"
+      className="pointer-events-none flex flex-col items-center justify-center py-2 sm:py-6"
     >
       <MascotFigure
         mascot={mascot}
@@ -343,6 +347,129 @@ function useThreadMascotData(
     threadComposer?.isRunning ?? false,
   );
   return { mascot, model, providerName, visualState };
+}
+
+function useThreadMascotBannerVisible({
+  threadId,
+}: ExperimentalThreadContextSegmentInput): boolean {
+  const settings = useMascotSettings();
+  const { mascot } = useThreadMascotData(threadId, settings.customRules);
+  return settings.showInThreadBanner && mascot !== null;
+}
+
+function ThreadMascotBannerSummary({
+  threadId,
+  isExpanded,
+  onToggle,
+  toggleRef,
+}: ExperimentalThreadContextSegmentProps) {
+  const settings = useMascotSettings();
+  const pluginId = experimental_usePluginId();
+  const { mascot, visualState } = useThreadMascotData(
+    threadId,
+    settings.customRules,
+  );
+
+  if (!settings.showInThreadBanner || !mascot) return null;
+
+  const isRunning = visualState === "running";
+  const isError = visualState === "error";
+  const mascotState: MascotState = isRunning
+    ? "working"
+    : isError
+      ? "error"
+      : "idle";
+  const stateLabel = isRunning ? "工作中" : isError ? "出错" : "待命";
+
+  return (
+    <button
+      ref={toggleRef}
+      type="button"
+      aria-expanded={isExpanded}
+      onClick={onToggle}
+      className="inline-flex max-w-full items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs text-foreground/90 transition-colors hover:bg-muted/60"
+    >
+      <img
+        src={mascotAssetUrl(pluginId, mascot, mascotState)}
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        className="h-5 w-5 shrink-0 object-contain"
+      />
+      <span className="truncate font-medium">{mascot.displayName}</span>
+      <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground">
+        {isRunning ? (
+          <span
+            aria-hidden="true"
+            style={{ backgroundColor: mascot.accentColor }}
+            className={`h-1.5 w-1.5 rounded-full ${settings.animateWhenRunning ? "mm-status-dot" : ""}`}
+          />
+        ) : isError ? (
+          <span
+            aria-hidden="true"
+            className="h-1.5 w-1.5 rounded-full bg-destructive"
+          />
+        ) : null}
+        {stateLabel}
+      </span>
+    </button>
+  );
+}
+
+function ThreadMascotBannerDetails({
+  threadId,
+  isExpanded,
+  onToggle,
+  collapseRef,
+}: ExperimentalThreadContextSegmentProps) {
+  const settings = useMascotSettings();
+  const pluginId = experimental_usePluginId();
+  const { mascot, model, providerName, visualState } = useThreadMascotData(
+    threadId,
+    settings.customRules,
+  );
+
+  if (!isExpanded || !settings.showInThreadBanner || !mascot) return null;
+
+  const detailText = model || providerName || mascot.subtitle;
+
+  return (
+    <div className="flex flex-col items-center px-3 pb-2.5 pt-2">
+      <div className="mb-1 flex w-full items-center justify-between gap-2">
+        <span className="text-xs font-medium text-foreground">
+          {mascot.displayName}
+        </span>
+        <div className="flex items-center gap-2">
+          <StatusPill
+            visualState={visualState}
+            animate={settings.animateWhenRunning}
+            accentColor={mascot.accentColor}
+          />
+          <button
+            ref={collapseRef}
+            type="button"
+            onClick={onToggle}
+            className="rounded px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+          >
+            收起
+          </button>
+        </div>
+      </div>
+      <MascotFigure
+        mascot={mascot}
+        pluginId={pluginId}
+        sizeClass={CARD_SIZE_CLASS[settings.mascotSize]}
+        visualState={visualState}
+        animate={settings.animateWhenRunning}
+      />
+      <span
+        className="mt-1 max-w-full truncate text-[11px] text-muted-foreground"
+        title={detailText}
+      >
+        {detailText}
+      </span>
+    </div>
+  );
 }
 
 function ThreadMascotCardSection({
@@ -568,6 +695,16 @@ ${sectionSelector}:not(:has([data-model-mascot-hero])) {
   flex-direction: column;
   justify-content: center;
 }
+[data-testid="root-compose-compact-scroll-content"] > div:has(> [data-testid="plugin-homepage-sections"]) {
+  display: flex;
+  flex-direction: column;
+}
+[data-testid="root-compose-compact-scroll-content"] [data-testid="plugin-homepage-sections"]:has(> ${sectionSelector}:only-child) {
+  order: -1;
+  min-height: auto;
+  margin-top: 0;
+  margin-bottom: 0.75rem;
+}
 [data-testid="plugin-homepage-sections"]:has(> ${sectionSelector}:only-child:not(:has([data-model-mascot-hero]))) {
   display: none;
 }
@@ -588,6 +725,11 @@ ${sectionSelector}:not(:has([data-model-mascot-hero])) {
     title: "Mascot",
     group: SECTION_GROUPS.related,
     order: 90,
+    banner: {
+      summary: ThreadMascotBannerSummary,
+      details: ThreadMascotBannerDetails,
+      useVisible: useThreadMascotBannerVisible,
+    },
     card: {
       section: ThreadMascotCardSection,
     },

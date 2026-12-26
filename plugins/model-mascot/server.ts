@@ -44,6 +44,11 @@ export default function plugin(bb: BbPluginApi) {
       label: "Show in thread context card",
       default: true,
     },
+    showInThreadBanner: {
+      type: "boolean",
+      label: "Show in mobile / narrow thread banner",
+      default: true,
+    },
     showInThreadRail: {
       type: "boolean",
       label: "Also show in right thread rail",
