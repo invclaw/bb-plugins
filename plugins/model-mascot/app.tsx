@@ -106,7 +106,7 @@ function useMascotSettings(): MascotSettings {
   return {
     showOnNewThread: readBoolean(safeValues.showOnNewThread, true),
     showInThreadHeader: readBoolean(safeValues.showInThreadHeader, true),
-    showInThreadCard: readBoolean(safeValues.showInThreadCard, true),
+    showInThreadCard: readBoolean(safeValues.showInThreadCard, false),
     showInThreadRail: readBoolean(safeValues.showInThreadRail, false),
     useAinaFallback: readBoolean(safeValues.useAinaFallback, true),
     animateWhenRunning:
@@ -768,21 +768,19 @@ function ThreadMascotHeaderPill({
   );
 }
 
-function ThreadMascotCardSection({
-  threadId,
-}: ExperimentalThreadContextCardProps) {
-  const settings = useMascotSettings();
-  const pluginId = experimental_usePluginId();
-  const { mascot, model, providerName, visualState } = useThreadMascotData(
-    threadId,
-    settings.customRules,
-    settings.useAinaFallback,
-  );
-
-  if (!settings.showInThreadCard || !mascot) return null;
-
-  const detailText = model || providerName || mascot.subtitle;
-
+function MascotInfoSectionBody({
+  mascot,
+  pluginId,
+  detailText,
+  visualState,
+  settings,
+}: {
+  mascot: MascotDefinition;
+  pluginId: string;
+  detailText: string;
+  visualState: ThreadVisualState;
+  settings: MascotSettings;
+}) {
   return (
     <InfoSection
       label={mascot.displayName}
@@ -810,6 +808,56 @@ function ThreadMascotCardSection({
         </span>
       </div>
     </InfoSection>
+  );
+}
+
+function ThreadMascotCardSection({
+  threadId,
+}: ExperimentalThreadContextCardProps) {
+  const settings = useMascotSettings();
+  const pluginId = experimental_usePluginId();
+  const { mascot, model, providerName, visualState } = useThreadMascotData(
+    threadId,
+    settings.customRules,
+    settings.useAinaFallback,
+  );
+
+  if (!settings.showInThreadCard || !mascot) return null;
+
+  return (
+    <MascotInfoSectionBody
+      mascot={mascot}
+      pluginId={pluginId}
+      detailText={model || providerName || mascot.subtitle}
+      visualState={visualState}
+      settings={settings}
+    />
+  );
+}
+
+function ThreadMascotInfoDrawerSection({
+  threadId,
+}: ExperimentalThreadContextCardProps) {
+  const settings = useMascotSettings();
+  const pluginId = experimental_usePluginId();
+  const { mascot, model, providerName, visualState } = useThreadMascotData(
+    threadId,
+    settings.customRules,
+    settings.useAinaFallback,
+  );
+
+  if ((!settings.showInThreadHeader && !settings.showInThreadCard) || !mascot) {
+    return null;
+  }
+
+  return (
+    <MascotInfoSectionBody
+      mascot={mascot}
+      pluginId={pluginId}
+      detailText={model || providerName || mascot.subtitle}
+      visualState={visualState}
+      settings={settings}
+    />
   );
 }
 
@@ -1066,7 +1114,7 @@ ${sectionSelector}:not(:has([data-model-mascot-hero])) {
     title: "Mascot",
     group: SECTION_GROUPS.related,
     order: 5,
-    component: ThreadMascotCardSection,
+    component: ThreadMascotInfoDrawerSection,
   });
 
   app.slots.experimental_threadContextItem({

@@ -334,46 +334,66 @@
 }
 
 .mm-floating-chibi {
+  --mm-chibi-size: 7.25rem;
+  --mm-chibi-offset-y: -0.625rem;
   position: relative;
   display: inline-flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  height: 4.5rem;
-  width: 4.5rem;
+  width: var(--mm-chibi-size);
+  height: 4.625rem;
   flex-shrink: 0;
+  overflow: hidden;
   background: transparent;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 76%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 76%,
+    transparent 100%
+  );
 }
 
 .mm-floating-chibi-compact {
-  height: 3.75rem;
-  width: 3.75rem;
+  --mm-chibi-size: 6.5rem;
+  --mm-chibi-offset-y: -0.5625rem;
+  height: 4.125rem;
 }
 
 .mm-floating-chibi-large {
-  height: 5.25rem;
-  width: 5.25rem;
+  --mm-chibi-size: 8rem;
+  --mm-chibi-offset-y: -0.6875rem;
+  height: 5.125rem;
 }
 
 @media (min-width: 640px) {
   .mm-floating-chibi {
-    height: 5rem;
-    width: 5rem;
+    --mm-chibi-size: 8.25rem;
+    --mm-chibi-offset-y: -0.75rem;
+    height: 5.25rem;
   }
 
   .mm-floating-chibi-compact {
-    height: 4.25rem;
-    width: 4.25rem;
+    --mm-chibi-size: 7.25rem;
+    --mm-chibi-offset-y: -0.625rem;
+    height: 4.625rem;
   }
 
   .mm-floating-chibi-large {
+    --mm-chibi-size: 9.125rem;
+    --mm-chibi-offset-y: -0.8125rem;
     height: 5.75rem;
-    width: 5.75rem;
   }
 }
 
 .mm-floating-chibi-aura {
   position: absolute;
-  inset: 8%;
+  inset: 10% 18% 4% 18%;
   border-radius: 9999px;
   pointer-events: none;
   background: radial-gradient(
@@ -388,8 +408,10 @@
 .mm-floating-chibi-img {
   position: relative;
   z-index: 1;
-  height: 100%;
-  width: 100%;
+  width: var(--mm-chibi-size);
+  height: var(--mm-chibi-size);
+  margin-top: var(--mm-chibi-offset-y);
+  flex-shrink: 0;
   object-fit: contain;
   filter: drop-shadow(0 4px 10px rgb(0 0 0 / 0.28));
   user-select: none;
@@ -414,6 +436,12 @@
   box-shadow: 0 2px 8px -2px rgb(0 0 0 / 0.22);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
+}
+
+@media (min-width: 640px) {
+  .mm-floating-label {
+    margin-top: -0.6875rem;
+  }
 }
 
 /* Stepped sprite-sheet frame animation (compositor-only transform, follows activity-motion.css) */

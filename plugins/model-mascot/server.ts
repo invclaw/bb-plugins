@@ -48,7 +48,7 @@ export default function plugin(bb: BbPluginApi) {
     showInThreadCard: {
       type: "boolean",
       label: "Show in thread context card",
-      default: true,
+      default: false,
     },
     showInThreadRail: {
       type: "boolean",
