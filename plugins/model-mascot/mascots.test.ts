@@ -90,10 +90,13 @@ test("reports clear validation errors for invalid custom mappings", () => {
   assert.match(badMascot.errors[0]!, /unknown mascot/i);
 });
 
-test("catalog declares 8 distinct webp assets and state asset names", () => {
+test("catalog declares 8 distinct webp assets, accent colors, and state asset names", () => {
   assert.equal(MASCOT_CATALOG.length, 8);
   const files = new Set(MASCOT_CATALOG.map((item) => item.assetFile));
   assert.equal(files.size, 8);
+  for (const item of MASCOT_CATALOG) {
+    assert.match(item.accentColor, /^#[0-9A-Fa-f]{6}$/, item.id);
+  }
   assert.equal(mascotAssetFile("gemini", "idle"), "gemini.webp");
   assert.equal(mascotAssetFile("gemini", "working"), "gemini-working.webp");
   assert.equal(mascotAssetFile("gemini", "error"), "gemini-error.webp");

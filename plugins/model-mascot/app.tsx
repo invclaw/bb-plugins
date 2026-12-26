@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import type {
   ExperimentalThreadContextCardProps,
   ExperimentalThreadRailProps,
@@ -208,8 +208,12 @@ function MascotFigure({
     }
   }, [pluginId, mascot]);
 
+  const stageStyle = {
+    "--mm-accent": mascot.accentColor,
+  } as CSSProperties;
+
   return (
-    <div key={mascot.id} className="mm-enter mm-stage">
+    <div key={mascot.id} className="mm-enter mm-stage" style={stageStyle}>
       {isRunning && animate ? <span aria-hidden="true" className="mm-aura" /> : null}
       <img
         src={mascotAssetUrl(pluginId, mascot, mascotState)}
@@ -243,16 +247,19 @@ function MascotFigure({
 function StatusPill({
   visualState,
   animate,
+  accentColor,
 }: {
   visualState: ThreadVisualState;
   animate: boolean;
+  accentColor: string;
 }) {
   if (visualState === "running") {
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/60 px-2 py-0.5 text-[11px] font-medium text-foreground">
         <span
           aria-hidden="true"
-          className={`h-1.5 w-1.5 rounded-full bg-primary ${animate ? "mm-status-dot" : ""}`}
+          style={{ backgroundColor: accentColor }}
+          className={`h-1.5 w-1.5 rounded-full ${animate ? "mm-status-dot" : ""}`}
         />
         工作中
       </span>
@@ -359,6 +366,7 @@ function ThreadMascotCardSection({
         <StatusPill
           visualState={visualState}
           animate={settings.animateWhenRunning}
+          accentColor={mascot.accentColor}
         />
       }
     >

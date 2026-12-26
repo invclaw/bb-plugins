@@ -15,6 +15,7 @@ export interface MascotDefinition {
   readonly id: MascotId;
   readonly displayName: string;
   readonly subtitle: string;
+  readonly accentColor: string;
   readonly assetFile: `${MascotId}.webp`;
   readonly defaultKeywords: readonly string[];
 }
@@ -24,6 +25,7 @@ export const MASCOT_CATALOG: readonly MascotDefinition[] = [
     id: "claude",
     displayName: "Claude",
     subtitle: "Anthropic",
+    accentColor: "#D97742",
     assetFile: "claude.webp",
     defaultKeywords: ["claude", "anthropic", "sonnet", "opus", "haiku"],
   },
@@ -31,6 +33,7 @@ export const MASCOT_CATALOG: readonly MascotDefinition[] = [
     id: "gpt",
     displayName: "ChatGPT",
     subtitle: "OpenAI",
+    accentColor: "#8AA4C8",
     assetFile: "gpt.webp",
     defaultKeywords: ["gpt", "chatgpt", "openai", "codex", "o1", "o3", "o4"],
   },
@@ -38,6 +41,7 @@ export const MASCOT_CATALOG: readonly MascotDefinition[] = [
     id: "gemini",
     displayName: "Gemini",
     subtitle: "Google",
+    accentColor: "#8B5CF6",
     assetFile: "gemini.webp",
     defaultKeywords: [
       "gemini",
@@ -56,6 +60,7 @@ export const MASCOT_CATALOG: readonly MascotDefinition[] = [
     id: "deepseek",
     displayName: "DeepSeek",
     subtitle: "DeepSeek",
+    accentColor: "#3B82F6",
     assetFile: "deepseek.webp",
     defaultKeywords: ["deepseek", "acp-dsh", "dsh"],
   },
@@ -63,6 +68,7 @@ export const MASCOT_CATALOG: readonly MascotDefinition[] = [
     id: "qwen",
     displayName: "Qwen",
     subtitle: "Alibaba Cloud",
+    accentColor: "#7C6AF2",
     assetFile: "qwen.webp",
     defaultKeywords: ["qwen", "qwq", "tongyi"],
   },
@@ -70,6 +76,7 @@ export const MASCOT_CATALOG: readonly MascotDefinition[] = [
     id: "kimi",
     displayName: "Kimi",
     subtitle: "Moonshot AI",
+    accentColor: "#4F6BED",
     assetFile: "kimi.webp",
     defaultKeywords: ["kimi", "moonshot"],
   },
@@ -77,6 +84,7 @@ export const MASCOT_CATALOG: readonly MascotDefinition[] = [
     id: "glm",
     displayName: "Z.ai",
     subtitle: "GLM",
+    accentColor: "#64748B",
     assetFile: "glm.webp",
     defaultKeywords: ["glm", "zhipu", "chatglm", "z.ai", "zai"],
   },
@@ -84,6 +92,7 @@ export const MASCOT_CATALOG: readonly MascotDefinition[] = [
     id: "grok",
     displayName: "Grok",
     subtitle: "xAI",
+    accentColor: "#DC2626",
     assetFile: "grok.webp",
     defaultKeywords: ["grok", "xai", "acp-grok"],
   },
