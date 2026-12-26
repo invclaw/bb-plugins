@@ -28,6 +28,7 @@ import {
   MASCOT_CATALOG,
   MASCOT_SIZES,
   mascotAssetFile,
+  mascotWorkingSheetFile,
   parseCustomMappings,
   resolveMascot,
   shouldTriggerPerchEasterEgg,
@@ -123,6 +124,41 @@ function mascotAssetUrl(
   state: MascotState = "idle",
 ): string {
   return `/api/v1/plugins/${encodeURIComponent(pluginId)}/http/assets/${mascotAssetFile(mascot.id, state)}`;
+}
+
+function mascotWorkingSheetUrl(
+  pluginId: string,
+  mascot: MascotDefinition,
+): string {
+  return `/api/v1/plugins/${encodeURIComponent(pluginId)}/http/assets/${mascotWorkingSheetFile(mascot.id)}`;
+}
+
+function WorkingSpriteSheet({
+  mascot,
+  pluginId,
+  className,
+}: {
+  mascot: MascotDefinition;
+  pluginId: string;
+  className: string;
+}) {
+  const frames = mascot.workingSpriteFrames ?? 1;
+  return (
+    <span
+      role="img"
+      aria-label={`${mascot.displayName} mascot`}
+      style={{ "--mm-frames": frames } as CSSProperties}
+      className={`mm-sheet-viewport ${className}`}
+    >
+      <img
+        src={mascotWorkingSheetUrl(pluginId, mascot)}
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        className="mm-sheet-strip"
+      />
+    </span>
+  );
 }
 
 type ThreadVisualState = "idle" | "running" | "error";
@@ -247,18 +283,28 @@ function MascotFigure({
     : isError
       ? "error"
       : "idle";
+  const useWorkingSheet =
+    isRunning &&
+    animate &&
+    Boolean(mascot.workingSpriteFrames && mascot.workingSpriteFrames > 1);
   const motionClass = !animate
     ? ""
     : isRunning
-      ? "mm-sprite-running"
+      ? useWorkingSheet
+        ? ""
+        : "mm-sprite-running"
       : isError
         ? "mm-sprite-error"
-        : "mm-sprite-idle";
+        : "";
 
   useEffect(() => {
     for (const state of ["working", "error"] as const) {
       const pre = new Image();
       pre.src = mascotAssetUrl(pluginId, mascot, state);
+    }
+    if (mascot.workingSpriteFrames && mascot.workingSpriteFrames > 1) {
+      const sheetPre = new Image();
+      sheetPre.src = mascotWorkingSheetUrl(pluginId, mascot);
     }
   }, [pluginId, mascot]);
 
@@ -269,12 +315,20 @@ function MascotFigure({
   return (
     <div key={mascot.id} className="mm-enter mm-stage" style={stageStyle}>
       {isRunning && animate ? <span aria-hidden="true" className="mm-aura" /> : null}
-      <img
-        src={mascotAssetUrl(pluginId, mascot, mascotState)}
-        alt={`${mascot.displayName} mascot`}
-        draggable={false}
-        className={`mm-sprite object-contain ${sizeClass} ${motionClass}`}
-      />
+      {useWorkingSheet ? (
+        <WorkingSpriteSheet
+          mascot={mascot}
+          pluginId={pluginId}
+          className={`mm-sprite ${sizeClass}`}
+        />
+      ) : (
+        <img
+          src={mascotAssetUrl(pluginId, mascot, mascotState)}
+          alt={`${mascot.displayName} mascot`}
+          draggable={false}
+          className={`mm-sprite object-contain ${sizeClass} ${motionClass}`}
+        />
+      )}
       {isRunning && animate && !compactIndicators ? (
         <>
           <span aria-hidden="true" className="mm-bubble">
@@ -584,21 +638,33 @@ function ThreadMascotHeaderPill({
   } as CSSProperties;
 
   if (headerStyle === "floating") {
+    const useWorkingSheet =
+      isRunning &&
+      settings.animateWhenRunning &&
+      Boolean(mascot.workingSpriteFrames && mascot.workingSpriteFrames > 1);
     const museContent = (
       <>
         <span
-          className={`mm-floating-chibi ${isRunning && settings.animateWhenRunning ? "mm-floating-chibi-running" : ""} ${isError ? "mm-floating-chibi-error" : ""}`}
+          className={`mm-floating-chibi mm-floating-chibi-${settings.mascotSize} ${isRunning && settings.animateWhenRunning ? "mm-floating-chibi-running" : ""} ${isError ? "mm-floating-chibi-error" : ""}`}
           style={avatarStyle}
         >
           {isRunning && settings.animateWhenRunning ? (
             <span aria-hidden="true" className="mm-floating-chibi-aura" />
           ) : null}
-          <img
-            src={mascotAssetUrl(pluginId, mascot, spriteState)}
-            alt={mascot.displayName}
-            draggable={false}
-            className={`mm-floating-chibi-img ${isRunning && settings.animateWhenRunning ? "mm-sprite-running" : isError && settings.animateWhenRunning ? "mm-sprite-error" : ""}`}
-          />
+          {useWorkingSheet ? (
+            <WorkingSpriteSheet
+              mascot={mascot}
+              pluginId={pluginId}
+              className="mm-floating-chibi-img"
+            />
+          ) : (
+            <img
+              src={mascotAssetUrl(pluginId, mascot, spriteState)}
+              alt={mascot.displayName}
+              draggable={false}
+              className={`mm-floating-chibi-img ${isRunning && settings.animateWhenRunning ? "mm-sprite-running" : isError && settings.animateWhenRunning ? "mm-sprite-error" : ""}`}
+            />
+          )}
         </span>
         <span className="mm-floating-label" style={avatarStyle}>
           {isRunning ? (
@@ -879,12 +945,23 @@ function MascotSettingsPreview(_props: PluginSettingsSectionProps) {
             key={mascot.id}
             className="flex flex-col items-center rounded-lg border border-border bg-card p-3 text-center"
           >
-            <img
-              src={mascotAssetUrl(pluginId, mascot, previewState)}
-              alt={`${mascot.displayName} (${previewState})`}
-              draggable={false}
-              className="mm-sprite h-24 w-24 object-contain"
-            />
+            {previewState === "working" &&
+            settings.animateWhenRunning &&
+            mascot.workingSpriteFrames &&
+            mascot.workingSpriteFrames > 1 ? (
+              <WorkingSpriteSheet
+                mascot={mascot}
+                pluginId={pluginId}
+                className="mm-sprite h-24 w-24"
+              />
+            ) : (
+              <img
+                src={mascotAssetUrl(pluginId, mascot, previewState)}
+                alt={`${mascot.displayName} (${previewState})`}
+                draggable={false}
+                className="mm-sprite h-24 w-24 object-contain"
+              />
+            )}
             <div className="mt-1.5 text-xs font-medium text-foreground">
               {mascot.displayName}
             </div>

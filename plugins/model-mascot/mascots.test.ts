@@ -7,6 +7,7 @@ import {
   MASCOT_CATALOG,
   MASCOT_STATES,
   mascotAssetFile,
+  mascotWorkingSheetFile,
   parseCustomMappings,
   resolveMascot,
   shouldTriggerPerchEasterEgg,
@@ -116,6 +117,9 @@ test("catalog declares 9 distinct webp assets, accent colors, and all 4 state fi
       const file = mascotAssetFile(item.id, state);
       assert.equal(existsSync(join(assetsDir, file)), true, `missing ${file}`);
     }
+    assert.equal(item.workingSpriteFrames, 4, `${item.id} workingSpriteFrames`);
+    const sheet = mascotWorkingSheetFile(item.id);
+    assert.equal(existsSync(join(assetsDir, sheet)), true, `missing ${sheet}`);
   }
   assert.equal(mascotAssetFile("gemini", "idle"), "gemini.webp");
   assert.equal(mascotAssetFile("gemini", "working"), "gemini-working.webp");

@@ -8,6 +8,7 @@ import {
   MASCOT_SIZES,
   MASCOT_STATES,
   mascotAssetFile,
+  mascotWorkingSheetFile,
   parseCustomMappings,
 } from "./mascots.js";
 
@@ -122,6 +123,27 @@ export default function plugin(bb: BbPluginApi) {
               "cache-control": direct
                 ? "public, max-age=86400"
                 : "no-cache",
+            },
+          });
+        },
+        { auth: "local" },
+      );
+    }
+    if (mascot.workingSpriteFrames && mascot.workingSpriteFrames > 1) {
+      const sheetFile = mascotWorkingSheetFile(mascot.id);
+      bb.http.route(
+        "GET",
+        `/assets/${sheetFile}`,
+        () => {
+          const bytes = loadAssetBytes(sheetFile);
+          if (!bytes) {
+            return new Response("Mascot sprite sheet not found", { status: 404 });
+          }
+          return new Response(new Uint8Array(bytes), {
+            status: 200,
+            headers: {
+              "content-type": "image/webp",
+              "cache-control": "public, max-age=86400",
             },
           });
         },

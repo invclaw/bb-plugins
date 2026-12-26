@@ -19,6 +19,7 @@ export interface MascotDefinition {
   readonly accentColor: string;
   readonly assetFile: `${MascotId}.webp`;
   readonly hasSittingSprite?: boolean;
+  readonly workingSpriteFrames?: number;
   readonly defaultKeywords: readonly string[];
 }
 
@@ -30,6 +31,7 @@ export const MASCOT_CATALOG: readonly MascotDefinition[] = [
     accentColor: "#D97742",
     assetFile: "claude.webp",
     hasSittingSprite: true,
+    workingSpriteFrames: 4,
     defaultKeywords: ["claude", "anthropic", "sonnet", "opus", "haiku"],
   },
   {
@@ -39,6 +41,7 @@ export const MASCOT_CATALOG: readonly MascotDefinition[] = [
     accentColor: "#8AA4C8",
     assetFile: "gpt.webp",
     hasSittingSprite: true,
+    workingSpriteFrames: 4,
     defaultKeywords: ["gpt", "chatgpt", "openai", "codex", "o1", "o3", "o4"],
   },
   {
@@ -48,6 +51,7 @@ export const MASCOT_CATALOG: readonly MascotDefinition[] = [
     accentColor: "#8B5CF6",
     assetFile: "gemini.webp",
     hasSittingSprite: true,
+    workingSpriteFrames: 4,
     defaultKeywords: [
       "gemini",
       "google",
@@ -68,6 +72,7 @@ export const MASCOT_CATALOG: readonly MascotDefinition[] = [
     accentColor: "#3B82F6",
     assetFile: "deepseek.webp",
     hasSittingSprite: true,
+    workingSpriteFrames: 4,
     defaultKeywords: ["deepseek", "acp-dsh", "dsh"],
   },
   {
@@ -77,6 +82,7 @@ export const MASCOT_CATALOG: readonly MascotDefinition[] = [
     accentColor: "#7C6AF2",
     assetFile: "qwen.webp",
     hasSittingSprite: true,
+    workingSpriteFrames: 4,
     defaultKeywords: ["qwen", "qwq", "tongyi"],
   },
   {
@@ -86,6 +92,7 @@ export const MASCOT_CATALOG: readonly MascotDefinition[] = [
     accentColor: "#4F6BED",
     assetFile: "kimi.webp",
     hasSittingSprite: true,
+    workingSpriteFrames: 4,
     defaultKeywords: ["kimi", "moonshot"],
   },
   {
@@ -95,6 +102,7 @@ export const MASCOT_CATALOG: readonly MascotDefinition[] = [
     accentColor: "#64748B",
     assetFile: "glm.webp",
     hasSittingSprite: true,
+    workingSpriteFrames: 4,
     defaultKeywords: ["glm", "zhipu", "chatglm", "z.ai", "zai"],
   },
   {
@@ -104,6 +112,7 @@ export const MASCOT_CATALOG: readonly MascotDefinition[] = [
     accentColor: "#DC2626",
     assetFile: "grok.webp",
     hasSittingSprite: true,
+    workingSpriteFrames: 4,
     defaultKeywords: ["grok", "xai", "acp-grok"],
   },
   {
@@ -113,6 +122,7 @@ export const MASCOT_CATALOG: readonly MascotDefinition[] = [
     accentColor: "#6D7CFF",
     assetFile: "aina.webp",
     hasSittingSprite: true,
+    workingSpriteFrames: 4,
     defaultKeywords: ["aina"],
   },
 ];
@@ -131,6 +141,10 @@ export type MascotState = (typeof MASCOT_STATES)[number];
 
 export function mascotAssetFile(id: MascotId, state: MascotState = "idle"): string {
   return state === "idle" ? `${id}.webp` : `${id}-${state}.webp`;
+}
+
+export function mascotWorkingSheetFile(id: MascotId): string {
+  return `${id}-working-sheet.webp`;
 }
 
 export function shouldTriggerPerchEasterEgg(

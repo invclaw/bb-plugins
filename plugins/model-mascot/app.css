@@ -338,16 +338,36 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 3.75rem;
-  width: 3.75rem;
+  height: 4.5rem;
+  width: 4.5rem;
   flex-shrink: 0;
   background: transparent;
 }
 
+.mm-floating-chibi-compact {
+  height: 3.75rem;
+  width: 3.75rem;
+}
+
+.mm-floating-chibi-large {
+  height: 5.25rem;
+  width: 5.25rem;
+}
+
 @media (min-width: 640px) {
   .mm-floating-chibi {
-    height: 4rem;
-    width: 4rem;
+    height: 5rem;
+    width: 5rem;
+  }
+
+  .mm-floating-chibi-compact {
+    height: 4.25rem;
+    width: 4.25rem;
+  }
+
+  .mm-floating-chibi-large {
+    height: 5.75rem;
+    width: 5.75rem;
   }
 }
 
@@ -379,7 +399,7 @@
 .mm-floating-label {
   position: relative;
   z-index: 2;
-  margin-top: -0.5rem;
+  margin-top: -0.625rem;
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
@@ -396,6 +416,35 @@
   backdrop-filter: blur(12px);
 }
 
+/* Stepped sprite-sheet frame animation (compositor-only transform, follows activity-motion.css) */
+@keyframes mm-sheet-play {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+
+.mm-sheet-viewport {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.mm-sheet-strip {
+  display: block;
+  height: 100%;
+  width: calc(var(--mm-frames, 4) * 100%);
+  max-width: none;
+  object-fit: fill;
+  will-change: transform;
+  animation: mm-sheet-play 1.48s steps(var(--mm-frames, 4), end) infinite;
+  user-select: none;
+  pointer-events: none;
+}
+
 /* Follow platform hidden-document and inert pause contract (matches activity-motion.css) */
 :root[data-bb-document-hidden] :is(
   .mm-aura,
@@ -404,6 +453,7 @@
   .mm-sprite-running,
   .mm-sprite-error,
   .mm-sprite-sitting,
+  .mm-sheet-strip,
   .mm-bubble,
   .mm-bubble-dot,
   .mm-sparkle,
@@ -416,6 +466,7 @@
   .mm-sprite-running,
   .mm-sprite-error,
   .mm-sprite-sitting,
+  .mm-sheet-strip,
   .mm-bubble,
   .mm-bubble-dot,
   .mm-sparkle,
@@ -433,6 +484,7 @@
   .mm-sprite-error,
   .mm-sprite-sitting,
   .mm-sprite-hop-up,
+  .mm-sheet-strip,
   .mm-bubble,
   .mm-bubble-dot,
   .mm-sparkle,
