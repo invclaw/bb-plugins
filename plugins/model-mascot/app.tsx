@@ -1,8 +1,13 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import type {
   ExperimentalThreadContextCardProps,
-  ExperimentalThreadContextSegmentInput,
-  ExperimentalThreadContextSegmentProps,
   ExperimentalThreadRailProps,
   PluginHomepageSectionProps,
   PluginSettingsSectionProps,
@@ -24,6 +29,7 @@ import {
   mascotAssetFile,
   parseCustomMappings,
   resolveMascot,
+  shouldTriggerPerchEasterEgg,
   type CustomMappingRule,
   type MascotDefinition,
   type MascotSize,
@@ -34,16 +40,23 @@ import "./app.css";
 interface MascotSettings {
   readonly showOnNewThread: boolean;
   readonly showInThreadCard: boolean;
-  readonly showInThreadBanner: boolean;
   readonly showInThreadRail: boolean;
   readonly animateWhenRunning: boolean;
   readonly mascotSize: MascotSize;
+  readonly perchEasterEggChance: number;
   readonly customRules: readonly CustomMappingRule[];
   readonly customMappingErrors: readonly string[];
 }
 
 function readBoolean(value: unknown, fallback: boolean): boolean {
   return typeof value === "boolean" ? value : fallback;
+}
+
+function readPercentage(value: unknown, fallback: number): number {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return Math.max(0, Math.min(100, Math.round(value)));
+  }
+  return fallback;
 }
 
 function readMascotSize(value: unknown): MascotSize {
@@ -67,10 +80,10 @@ function useMascotSettings(): MascotSettings {
   return {
     showOnNewThread: readBoolean(safeValues.showOnNewThread, true),
     showInThreadCard: readBoolean(safeValues.showInThreadCard, true),
-    showInThreadBanner: readBoolean(safeValues.showInThreadBanner, true),
     showInThreadRail: readBoolean(safeValues.showInThreadRail, false),
     animateWhenRunning: readBoolean(safeValues.animateWhenRunning, true),
     mascotSize: readMascotSize(safeValues.mascotSize),
+    perchEasterEggChance: readPercentage(safeValues.perchEasterEggChance, 15),
     customRules: parsed.rules,
     customMappingErrors: parsed.errors,
   };
@@ -145,9 +158,15 @@ function useResolvedMascot(args: {
 }
 
 const NEW_THREAD_SIZE_CLASS: Readonly<Record<MascotSize, string>> = {
-  compact: "h-24 w-24 sm:h-36 sm:w-36",
-  medium: "h-28 w-28 sm:h-48 sm:w-48",
-  large: "h-36 w-36 sm:h-60 sm:w-60",
+  compact: "h-20 w-20 sm:h-36 sm:w-36",
+  medium: "h-24 w-24 sm:h-48 sm:w-48",
+  large: "h-28 w-28 sm:h-60 sm:w-60",
+};
+
+const NEW_THREAD_SITTING_SIZE_CLASS: Readonly<Record<MascotSize, string>> = {
+  compact: "h-20 w-20 sm:h-28 sm:w-28",
+  medium: "h-24 w-24 sm:h-36 sm:w-36",
+  large: "h-28 w-28 sm:h-44 sm:w-44",
 };
 
 const CARD_SIZE_CLASS: Readonly<Record<MascotSize, string>> = {
@@ -283,6 +302,8 @@ function StatusPill({
   );
 }
 
+const PERCH_OVERHANG_RATIO = 0.31;
+
 function NewThreadMascotHero(_props: PluginHomepageSectionProps) {
   const settings = useMascotSettings();
   const pluginId = experimental_usePluginId();
@@ -294,29 +315,146 @@ function NewThreadMascotHero(_props: PluginHomepageSectionProps) {
     customRules: settings.customRules,
   });
 
+  const heroRef = useRef<HTMLDivElement>(null);
+  const spriteWrapRef = useRef<HTMLDivElement>(null);
+  const rolledKeyRef = useRef<string | null>(null);
+  const dismissedRef = useRef(false);
+  const [isPerched, setIsPerched] = useState(false);
+  const [isHoppingUp, setIsHoppingUp] = useState(false);
+  const [perchOffsetY, setPerchOffsetY] = useState(0);
+
+  const hasText = composer.text.length > 0;
+  const canPerch = Boolean(mascot?.hasSittingSprite);
+
+  // Roll easter egg once per mascot when entering with an empty draft on desktop viewports.
+  useEffect(() => {
+    if (!settings.showOnNewThread || !mascot || !canPerch) {
+      setIsPerched(false);
+      return;
+    }
+    const rollKey = `${mascot.id}:${settings.perchEasterEggChance}`;
+    if (rolledKeyRef.current === rollKey) return;
+    rolledKeyRef.current = rollKey;
+    if (dismissedRef.current || hasText) {
+      setIsPerched(false);
+      return;
+    }
+    const isDesktop =
+      typeof window !== "undefined" &&
+      window.matchMedia("(min-width: 640px)").matches;
+    if (!isDesktop) {
+      setIsPerched(false);
+      return;
+    }
+    setIsPerched(shouldTriggerPerchEasterEgg(settings.perchEasterEggChance));
+  }, [
+    canPerch,
+    hasText,
+    mascot,
+    settings.perchEasterEggChance,
+    settings.showOnNewThread,
+  ]);
+
+  // Preload sitting & idle sprites when a sitting-capable mascot is active.
+  useEffect(() => {
+    if (!mascot?.hasSittingSprite) return;
+    const pre = new Image();
+    pre.src = mascotAssetUrl(pluginId, mascot, "sitting");
+  }, [pluginId, mascot]);
+
+  // The moment the user starts typing, hop smoothly back up to center stage.
+  useEffect(() => {
+    if (!hasText || !isPerched) return;
+    dismissedRef.current = true;
+    setIsPerched(false);
+    setIsHoppingUp(true);
+    const timer = window.setTimeout(() => setIsHoppingUp(false), 680);
+    return () => window.clearTimeout(timer);
+  }, [hasText, isPerched]);
+
+  // Measure the exact vertical distance from the centered sprite down onto the project bar top edge.
+  useLayoutEffect(() => {
+    if (!isPerched) {
+      setPerchOffsetY(0);
+      return;
+    }
+    const hero = heroRef.current;
+    const spriteWrap = spriteWrapRef.current;
+    if (!hero || !spriteWrap) return;
+    const viewport = hero.closest<HTMLElement>('[data-page-scroll-viewport=""]');
+    if (!viewport) return;
+
+    const measure = () => {
+      const vpRect = viewport.getBoundingClientRect();
+      const heroRect = hero.getBoundingClientRect();
+      // Compute the sprite's resting (untranslated) bottom inside the centered hero.
+      const spriteHeight = spriteWrap.offsetHeight;
+      const heroTop = heroRect.top;
+      const spriteBottomAtRest =
+        heroTop + spriteWrap.offsetTop + spriteHeight;
+      const overhang = Math.round(spriteHeight * PERCH_OVERHANG_RATIO);
+      const delta = Math.max(0, vpRect.bottom - spriteBottomAtRest + overhang);
+      setPerchOffsetY(Math.round(delta));
+    };
+
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(viewport);
+    observer.observe(spriteWrap);
+    return () => observer.disconnect();
+  }, [isPerched, settings.mascotSize, mascot?.id]);
+
   if (!settings.showOnNewThread || !mascot) return null;
 
   const modelLabel = selection?.model?.trim() || null;
+  const moverStyle: CSSProperties = {
+    transform: isPerched ? `translateY(${perchOffsetY}px)` : "translateY(0px)",
+  };
+  const spriteMotionClass = !settings.animateWhenRunning
+    ? ""
+    : isPerched
+      ? "mm-sprite-sitting"
+      : isHoppingUp
+        ? "mm-sprite-hop-up"
+        : "mm-sprite-idle";
 
   return (
     <div
+      ref={heroRef}
       data-model-mascot-hero=""
-      className="pointer-events-none flex flex-col items-center justify-center py-2 sm:py-6"
+      data-model-mascot-perched={isPerched ? "true" : "false"}
+      className="pointer-events-none flex flex-col items-center justify-center pb-1 pt-0 sm:py-6"
     >
-      <MascotFigure
-        mascot={mascot}
-        pluginId={pluginId}
-        sizeClass={NEW_THREAD_SIZE_CLASS[settings.mascotSize]}
-        visualState="idle"
-        animate={settings.animateWhenRunning}
-      />
-      <div className="mt-1.5 flex max-w-full items-center gap-1.5 text-xs text-muted-foreground">
-        <span className="font-medium text-foreground/85">
-          {mascot.displayName}
-        </span>
-        {modelLabel ? (
-          <span className="max-w-64 truncate opacity-75">· {modelLabel}</span>
-        ) : null}
+      <div
+        style={moverStyle}
+        className={`mm-hero-mover flex flex-col items-center ${isHoppingUp ? "mm-hero-mover-hopping" : ""}`}
+      >
+        <div ref={spriteWrapRef} className="mm-enter mm-stage">
+          <img
+            key={`${mascot.id}-${isPerched ? "sitting" : "idle"}`}
+            src={mascotAssetUrl(pluginId, mascot, isPerched ? "sitting" : "idle")}
+            alt={`${mascot.displayName} mascot`}
+            draggable={false}
+            className={`mm-sprite object-contain ${
+              isPerched
+                ? NEW_THREAD_SITTING_SIZE_CLASS[settings.mascotSize]
+                : NEW_THREAD_SIZE_CLASS[settings.mascotSize]
+            } ${spriteMotionClass}`}
+          />
+        </div>
+        <div
+          className={`mt-1 flex max-w-full items-center gap-1.5 text-xs text-muted-foreground transition-opacity duration-300 sm:mt-1.5 ${
+            isPerched ? "opacity-0" : "opacity-100"
+          }`}
+        >
+          <span className="font-medium text-foreground/85">
+            {mascot.displayName}
+          </span>
+          {modelLabel ? (
+            <span className="max-w-64 truncate opacity-75">· {modelLabel}</span>
+          ) : null}
+        </div>
       </div>
     </div>
   );
@@ -347,129 +485,6 @@ function useThreadMascotData(
     threadComposer?.isRunning ?? false,
   );
   return { mascot, model, providerName, visualState };
-}
-
-function useThreadMascotBannerVisible({
-  threadId,
-}: ExperimentalThreadContextSegmentInput): boolean {
-  const settings = useMascotSettings();
-  const { mascot } = useThreadMascotData(threadId, settings.customRules);
-  return settings.showInThreadBanner && mascot !== null;
-}
-
-function ThreadMascotBannerSummary({
-  threadId,
-  isExpanded,
-  onToggle,
-  toggleRef,
-}: ExperimentalThreadContextSegmentProps) {
-  const settings = useMascotSettings();
-  const pluginId = experimental_usePluginId();
-  const { mascot, visualState } = useThreadMascotData(
-    threadId,
-    settings.customRules,
-  );
-
-  if (!settings.showInThreadBanner || !mascot) return null;
-
-  const isRunning = visualState === "running";
-  const isError = visualState === "error";
-  const mascotState: MascotState = isRunning
-    ? "working"
-    : isError
-      ? "error"
-      : "idle";
-  const stateLabel = isRunning ? "工作中" : isError ? "出错" : "待命";
-
-  return (
-    <button
-      ref={toggleRef}
-      type="button"
-      aria-expanded={isExpanded}
-      onClick={onToggle}
-      className="inline-flex max-w-full items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs text-foreground/90 transition-colors hover:bg-muted/60"
-    >
-      <img
-        src={mascotAssetUrl(pluginId, mascot, mascotState)}
-        alt=""
-        aria-hidden="true"
-        draggable={false}
-        className="h-5 w-5 shrink-0 object-contain"
-      />
-      <span className="truncate font-medium">{mascot.displayName}</span>
-      <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground">
-        {isRunning ? (
-          <span
-            aria-hidden="true"
-            style={{ backgroundColor: mascot.accentColor }}
-            className={`h-1.5 w-1.5 rounded-full ${settings.animateWhenRunning ? "mm-status-dot" : ""}`}
-          />
-        ) : isError ? (
-          <span
-            aria-hidden="true"
-            className="h-1.5 w-1.5 rounded-full bg-destructive"
-          />
-        ) : null}
-        {stateLabel}
-      </span>
-    </button>
-  );
-}
-
-function ThreadMascotBannerDetails({
-  threadId,
-  isExpanded,
-  onToggle,
-  collapseRef,
-}: ExperimentalThreadContextSegmentProps) {
-  const settings = useMascotSettings();
-  const pluginId = experimental_usePluginId();
-  const { mascot, model, providerName, visualState } = useThreadMascotData(
-    threadId,
-    settings.customRules,
-  );
-
-  if (!isExpanded || !settings.showInThreadBanner || !mascot) return null;
-
-  const detailText = model || providerName || mascot.subtitle;
-
-  return (
-    <div className="flex flex-col items-center px-3 pb-2.5 pt-2">
-      <div className="mb-1 flex w-full items-center justify-between gap-2">
-        <span className="text-xs font-medium text-foreground">
-          {mascot.displayName}
-        </span>
-        <div className="flex items-center gap-2">
-          <StatusPill
-            visualState={visualState}
-            animate={settings.animateWhenRunning}
-            accentColor={mascot.accentColor}
-          />
-          <button
-            ref={collapseRef}
-            type="button"
-            onClick={onToggle}
-            className="rounded px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-          >
-            收起
-          </button>
-        </div>
-      </div>
-      <MascotFigure
-        mascot={mascot}
-        pluginId={pluginId}
-        sizeClass={CARD_SIZE_CLASS[settings.mascotSize]}
-        visualState={visualState}
-        animate={settings.animateWhenRunning}
-      />
-      <span
-        className="mt-1 max-w-full truncate text-[11px] text-muted-foreground"
-        title={detailText}
-      >
-        {detailText}
-      </span>
-    </div>
-  );
 }
 
 function ThreadMascotCardSection({
@@ -613,7 +628,7 @@ function MascotSettingsPreview(_props: PluginSettingsSectionProps) {
 
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-medium text-muted-foreground">
-          预览状态（8 位角色 × 3 态）
+          预览状态（8 位角色 × 4 态）
         </span>
         <div className="inline-flex rounded-md border border-border bg-muted/40 p-0.5 text-xs">
           {(
@@ -621,6 +636,7 @@ function MascotSettingsPreview(_props: PluginSettingsSectionProps) {
               ["idle", "待命"],
               ["working", "工作中"],
               ["error", "出错"],
+              ["sitting", "坐姿彩蛋"],
             ] as const
           ).map(([stateKey, label]) => (
             <button
@@ -688,12 +704,23 @@ ${sectionSelector} > h2 {
 ${sectionSelector}:not(:has([data-model-mascot-hero])) {
   display: none;
 }
-[data-testid="plugin-homepage-sections"]:has(> ${sectionSelector}:only-child) {
+[data-testid="root-compose-compact-home"] > [data-page-scroll-viewport=""]:has([data-model-mascot-perched="true"]) {
+  overflow: visible;
+  position: relative;
+  z-index: 2;
+}
+[data-testid="root-compose-compact-home"] > [data-page-scroll-viewport=""] > [data-testid="plugin-homepage-sections"]:has(> ${sectionSelector}:only-child) {
   margin-top: 0;
   min-height: 100%;
   display: flex;
   flex-direction: column;
   justify-content: center;
+}
+[data-testid="root-compose-compact-scroll-content"]:has([data-model-mascot-hero]) > [data-testid="root-compose-compact-leading-spacer"] {
+  display: none;
+}
+[data-testid="root-compose-compact-scroll-content"]:has([data-model-mascot-hero]) {
+  justify-content: flex-start;
 }
 [data-testid="root-compose-compact-scroll-content"] > div:has(> [data-testid="plugin-homepage-sections"]) {
   display: flex;
@@ -703,7 +730,7 @@ ${sectionSelector}:not(:has([data-model-mascot-hero])) {
   order: -1;
   min-height: auto;
   margin-top: 0;
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.25rem;
 }
 [data-testid="plugin-homepage-sections"]:has(> ${sectionSelector}:only-child:not(:has([data-model-mascot-hero]))) {
   display: none;
@@ -725,11 +752,6 @@ ${sectionSelector}:not(:has([data-model-mascot-hero])) {
     title: "Mascot",
     group: SECTION_GROUPS.related,
     order: 90,
-    banner: {
-      summary: ThreadMascotBannerSummary,
-      details: ThreadMascotBannerDetails,
-      useVisible: useThreadMascotBannerVisible,
-    },
     card: {
       section: ThreadMascotCardSection,
     },

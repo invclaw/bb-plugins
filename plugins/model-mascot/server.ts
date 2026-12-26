@@ -44,11 +44,6 @@ export default function plugin(bb: BbPluginApi) {
       label: "Show in thread context card",
       default: true,
     },
-    showInThreadBanner: {
-      type: "boolean",
-      label: "Show in mobile / narrow thread banner",
-      default: true,
-    },
     showInThreadRail: {
       type: "boolean",
       label: "Also show in right thread rail",
@@ -69,6 +64,12 @@ export default function plugin(bb: BbPluginApi) {
         large: "Large",
       },
       default: "medium",
+    },
+    perchEasterEggChance: {
+      type: "number",
+      label: "Sitting on bar easter egg chance (%)",
+      experimental_schema: z.number().int().min(0).max(100),
+      default: 15,
     },
     customMappings: {
       type: "string",

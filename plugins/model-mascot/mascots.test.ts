@@ -1,10 +1,15 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { dirname, join } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import {
   MASCOT_CATALOG,
+  MASCOT_STATES,
   mascotAssetFile,
   parseCustomMappings,
   resolveMascot,
+  shouldTriggerPerchEasterEgg,
 } from "./mascots.js";
 
 test("resolves all 8 built-in mascots from model names", () => {
@@ -90,14 +95,28 @@ test("reports clear validation errors for invalid custom mappings", () => {
   assert.match(badMascot.errors[0]!, /unknown mascot/i);
 });
 
-test("catalog declares 8 distinct webp assets, accent colors, and state asset names", () => {
+test("catalog declares 8 distinct webp assets, accent colors, and all 4 state files exist", () => {
   assert.equal(MASCOT_CATALOG.length, 8);
+  const assetsDir = join(dirname(fileURLToPath(import.meta.url)), "assets");
   const files = new Set(MASCOT_CATALOG.map((item) => item.assetFile));
   assert.equal(files.size, 8);
   for (const item of MASCOT_CATALOG) {
     assert.match(item.accentColor, /^#[0-9A-Fa-f]{6}$/, item.id);
+    assert.equal(item.hasSittingSprite, true, `${item.id} hasSittingSprite`);
+    for (const state of MASCOT_STATES) {
+      const file = mascotAssetFile(item.id, state);
+      assert.equal(existsSync(join(assetsDir, file)), true, `missing ${file}`);
+    }
   }
   assert.equal(mascotAssetFile("gemini", "idle"), "gemini.webp");
   assert.equal(mascotAssetFile("gemini", "working"), "gemini-working.webp");
   assert.equal(mascotAssetFile("gemini", "error"), "gemini-error.webp");
+  assert.equal(mascotAssetFile("gpt", "sitting"), "gpt-sitting.webp");
+});
+
+test("evaluates perched easter egg probability boundaries", () => {
+  assert.equal(shouldTriggerPerchEasterEgg(0, 0), false);
+  assert.equal(shouldTriggerPerchEasterEgg(100, 0.999), true);
+  assert.equal(shouldTriggerPerchEasterEgg(15, 0.14), true);
+  assert.equal(shouldTriggerPerchEasterEgg(15, 0.15), false);
 });
