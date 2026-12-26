@@ -4,6 +4,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ComponentType,
   type CSSProperties,
 } from "react";
 import type {
@@ -39,8 +40,10 @@ import "./app.css";
 
 interface MascotSettings {
   readonly showOnNewThread: boolean;
+  readonly showInThreadHeader: boolean;
   readonly showInThreadCard: boolean;
   readonly showInThreadRail: boolean;
+  readonly useAinaFallback: boolean;
   readonly animateWhenRunning: boolean;
   readonly mascotSize: MascotSize;
   readonly perchEasterEggChance: number;
@@ -79,8 +82,10 @@ function useMascotSettings(): MascotSettings {
   const parsed = useMemo(() => parseCustomMappings(rawMappings), [rawMappings]);
   return {
     showOnNewThread: readBoolean(safeValues.showOnNewThread, true),
+    showInThreadHeader: readBoolean(safeValues.showInThreadHeader, true),
     showInThreadCard: readBoolean(safeValues.showInThreadCard, true),
     showInThreadRail: readBoolean(safeValues.showInThreadRail, false),
+    useAinaFallback: readBoolean(safeValues.useAinaFallback, true),
     animateWhenRunning: readBoolean(safeValues.animateWhenRunning, true),
     mascotSize: readMascotSize(safeValues.mascotSize),
     perchEasterEggChance: readPercentage(safeValues.perchEasterEggChance, 15),
@@ -124,6 +129,7 @@ function useResolvedMascot(args: {
   model?: string | null;
   providerId?: string | null;
   customRules: readonly CustomMappingRule[];
+  fallbackToAina: boolean;
 }): {
   mascot: MascotDefinition | null;
   providerName: string | null;
@@ -142,11 +148,13 @@ function useResolvedMascot(args: {
           providerFamily: provider?.family,
         },
         args.customRules,
+        { fallbackToAina: args.fallbackToAina },
       ),
     [
       args.model,
       args.providerId,
       args.customRules,
+      args.fallbackToAina,
       provider?.displayName,
       provider?.family,
     ],
@@ -313,6 +321,7 @@ function NewThreadMascotHero(_props: PluginHomepageSectionProps) {
     model: selection?.model,
     providerId: selection?.providerId,
     customRules: settings.customRules,
+    fallbackToAina: settings.useAinaFallback,
   });
 
   const heroRef = useRef<HTMLDivElement>(null);
@@ -463,6 +472,7 @@ function NewThreadMascotHero(_props: PluginHomepageSectionProps) {
 function useThreadMascotData(
   threadId: string,
   customRules: readonly CustomMappingRule[],
+  fallbackToAina: boolean,
 ) {
   const { threads } = experimental_useSidebarThreads();
   const thread = threads.find((entry) => entry.id === threadId);
@@ -478,13 +488,138 @@ function useThreadMascotData(
     model,
     providerId,
     customRules,
+    fallbackToAina,
   });
   const visualState = resolveThreadVisualState(
     thread?.status,
     thread?.runtimeStatus,
     threadComposer?.isRunning ?? false,
   );
-  return { mascot, model, providerName, visualState };
+  return { mascot, model, providerName, visualState, threadTitle: thread?.title ?? null };
+}
+
+interface MascotThreadHeaderTitleProps {
+  readonly threadId: string;
+  readonly projectId: string;
+  readonly headerStyle?: "bar" | "floating";
+  readonly threadTitle?: string;
+  readonly isSecondaryPanelOpen?: boolean;
+  readonly onToggleSecondaryPanel?: () => void;
+}
+
+function ThreadMascotHeaderPill({
+  threadId,
+  headerStyle,
+  threadTitle: propTitle,
+  isSecondaryPanelOpen,
+  onToggleSecondaryPanel,
+}: MascotThreadHeaderTitleProps) {
+  const settings = useMascotSettings();
+  const pluginId = experimental_usePluginId();
+  const { mascot, model, visualState, threadTitle: sidebarTitle } =
+    useThreadMascotData(
+      threadId,
+      settings.customRules,
+      settings.useAinaFallback,
+    );
+
+  const resolvedTitle = propTitle || sidebarTitle || "";
+
+  if (!settings.showInThreadHeader || !mascot) {
+    if (headerStyle === "floating" && onToggleSecondaryPanel) {
+      return (
+        <button
+          type="button"
+          onClick={onToggleSecondaryPanel}
+          aria-expanded={isSecondaryPanelOpen}
+          className="flex min-w-0 items-center truncate text-sm font-medium text-foreground"
+        >
+          <span className="truncate">{resolvedTitle}</span>
+        </button>
+      );
+    }
+    return <span className="block truncate">{resolvedTitle}</span>;
+  }
+
+  const isRunning = visualState === "running";
+  const isError = visualState === "error";
+  const spriteState: MascotState = isRunning
+    ? "working"
+    : isError
+      ? "error"
+      : "idle";
+  const tooltip = [
+    mascot.displayName,
+    model,
+    resolvedTitle && resolvedTitle !== mascot.displayName ? resolvedTitle : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  const avatarStyle = {
+    "--mm-accent": mascot.accentColor,
+  } as CSSProperties;
+
+  const content = (
+    <>
+      <span
+        className={`mm-header-avatar ${isRunning && settings.animateWhenRunning ? "mm-header-avatar-running" : ""} ${isError ? "mm-header-avatar-error" : ""}`}
+        style={avatarStyle}
+      >
+        <img
+          src={mascotAssetUrl(pluginId, mascot, spriteState)}
+          alt={mascot.displayName}
+          draggable={false}
+          className="h-full w-full object-cover object-[50%_18%] scale-[1.55]"
+        />
+      </span>
+      <span className="min-w-0 truncate text-sm font-medium text-foreground">
+        {mascot.displayName}
+      </span>
+      {isRunning ? (
+        <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground">
+          <span
+            aria-hidden="true"
+            style={{ backgroundColor: mascot.accentColor }}
+            className={`h-1.5 w-1.5 rounded-full ${settings.animateWhenRunning ? "mm-status-dot" : ""}`}
+          />
+          <span className="hidden sm:inline">工作中</span>
+        </span>
+      ) : isError ? (
+        <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-destructive">
+          <span
+            aria-hidden="true"
+            className="h-1.5 w-1.5 rounded-full bg-destructive"
+          />
+          <span className="hidden sm:inline">出错</span>
+        </span>
+      ) : null}
+    </>
+  );
+
+  if (onToggleSecondaryPanel) {
+    return (
+      <button
+        type="button"
+        onClick={onToggleSecondaryPanel}
+        aria-expanded={isSecondaryPanelOpen}
+        aria-label={`${mascot.displayName}${isSecondaryPanelOpen ? " (close details)" : " (open details)"}`}
+        title={tooltip}
+        className="mm-header-pill inline-flex min-w-0 max-w-full items-center gap-2 rounded-full text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        {content}
+      </button>
+    );
+  }
+
+  return (
+    <span
+      title={tooltip}
+      className="mm-header-pill inline-flex min-w-0 max-w-full items-center gap-2"
+    >
+      {content}
+    </span>
+  );
 }
 
 function ThreadMascotCardSection({
@@ -495,6 +630,7 @@ function ThreadMascotCardSection({
   const { mascot, model, providerName, visualState } = useThreadMascotData(
     threadId,
     settings.customRules,
+    settings.useAinaFallback,
   );
 
   if (!settings.showInThreadCard || !mascot) return null;
@@ -540,6 +676,7 @@ function ThreadMascotRailItem({
   const { mascot, visualState } = useThreadMascotData(
     threadId,
     settings.customRules,
+    settings.useAinaFallback,
   );
 
   if (!visible || !settings.showInThreadRail || !mascot) return null;
@@ -572,8 +709,9 @@ function MascotSettingsPreview(_props: PluginSettingsSectionProps) {
     return resolveMascot(
       { model: trimmed, providerId: trimmed },
       settings.customRules,
+      { fallbackToAina: settings.useAinaFallback },
     );
-  }, [probe, settings.customRules]);
+  }, [probe, settings.customRules, settings.useAinaFallback]);
 
   return (
     <div className="space-y-4">
@@ -628,7 +766,7 @@ function MascotSettingsPreview(_props: PluginSettingsSectionProps) {
 
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-medium text-muted-foreground">
-          预览状态（8 位角色 × 4 态）
+          预览状态（{MASCOT_CATALOG.length} 位角色 × 4 态）
         </span>
         <div className="inline-flex rounded-md border border-border bg-muted/40 p-0.5 text-xs">
           {(
@@ -747,6 +885,33 @@ ${sectionSelector}:not(:has([data-model-mascot-hero])) {
     component: NewThreadMascotHero,
   });
 
+  const extendedSlots = app.slots as unknown as {
+    experimental_threadHeaderTitle?: (registration: {
+      id: string;
+      component: ComponentType<MascotThreadHeaderTitleProps>;
+    }) => void;
+    experimental_threadInfoSection?: (registration: {
+      id: string;
+      title: string;
+      group: string;
+      order?: number;
+      component: ComponentType<ExperimentalThreadContextCardProps>;
+    }) => void;
+  };
+
+  extendedSlots.experimental_threadHeaderTitle?.({
+    id: "mascot-header-pill",
+    component: ThreadMascotHeaderPill,
+  });
+
+  extendedSlots.experimental_threadInfoSection?.({
+    id: "thread-mascot-profile",
+    title: "Mascot",
+    group: SECTION_GROUPS.related,
+    order: 5,
+    component: ThreadMascotCardSection,
+  });
+
   app.slots.experimental_threadContextItem({
     id: "thread-mascot",
     title: "Mascot",
@@ -766,7 +931,8 @@ ${sectionSelector}:not(:has([data-model-mascot-hero])) {
   app.slots.settingsSection({
     id: "mascot-gallery",
     title: "Mascot Gallery & Mapping Tester",
-    description: "Preview all 8 chibi mascots and test model/provider matching rules.",
+    description:
+      "Preview all 9 chibi mascots (including Aina original) and test model/provider matching rules.",
     component: MascotSettingsPreview,
   });
 });

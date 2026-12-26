@@ -7,6 +7,7 @@ export const MASCOT_IDS = [
   "kimi",
   "glm",
   "grok",
+  "aina",
 ] as const;
 
 export type MascotId = (typeof MASCOT_IDS)[number];
@@ -105,6 +106,15 @@ export const MASCOT_CATALOG: readonly MascotDefinition[] = [
     hasSittingSprite: true,
     defaultKeywords: ["grok", "xai", "acp-grok"],
   },
+  {
+    id: "aina",
+    displayName: "Aina",
+    subtitle: "Aina Original",
+    accentColor: "#6D7CFF",
+    assetFile: "aina.webp",
+    hasSittingSprite: true,
+    defaultKeywords: ["aina"],
+  },
 ];
 
 export const MASCOT_BY_ID: Readonly<Record<MascotId, MascotDefinition>> =
@@ -161,6 +171,7 @@ const MASCOT_ALIASES: Readonly<Record<string, MascotId>> = {
   zhipu: "glm",
   grok: "grok",
   xai: "grok",
+  aina: "aina",
 };
 
 export function normalizeMascotId(raw: string): MascotId | null {
@@ -222,6 +233,7 @@ const MODEL_MATCHERS: readonly MatcherRule[] = [
     pattern:
       /(?:^|[^a-z])(gpt|chatgpt|openai|codex)(?:[^a-z]|$)|(?:^|[^a-z0-9])o[134](?:[^a-z0-9]|$)/i,
   },
+  { mascotId: "aina", pattern: /(?:^|[^a-z])aina(?:[^a-z]|$)/i },
 ];
 
 const PROVIDER_MATCHERS: readonly MatcherRule[] = [
@@ -233,6 +245,7 @@ const PROVIDER_MATCHERS: readonly MatcherRule[] = [
   { mascotId: "kimi", pattern: /(?:^|[^a-z])(kimi|moonshot)(?:[^a-z]|$)/i },
   { mascotId: "glm", pattern: /(?:^|[^a-z])(glm|zhipu|zai)(?:[^a-z]|$)|z\.ai/i },
   { mascotId: "grok", pattern: /(?:^|[^a-z])(grok|xai)(?:[^a-z]|$)/i },
+  { mascotId: "aina", pattern: /(?:^|[^a-z])aina(?:[^a-z]|$)/i },
 ];
 
 export interface MascotMatchInput {
@@ -274,16 +287,22 @@ function matchRegexes(
   return null;
 }
 
+export interface ResolveMascotOptions {
+  readonly fallbackToAina?: boolean;
+}
+
 /**
  * Resolve which mascot corresponds to a selected or active model/provider.
  * Priority:
  *   1. User custom rules against model, then provider metadata
  *   2. Built-in model name keywords (important for multi-model providers like Antigravity/Cursor/Pi)
  *   3. Built-in provider id / displayName / family fallback
+ *   4. Original Aina mascot fallback when enabled and a model/provider is present
  */
 export function resolveMascot(
   input: MascotMatchInput,
   customRules: readonly CustomMappingRule[] = [],
+  options: ResolveMascotOptions = {},
 ): MascotDefinition | null {
   const modelCandidates = [input.model ?? ""].filter(Boolean);
   const providerCandidates = [
@@ -305,6 +324,13 @@ export function resolveMascot(
 
   const providerHit = matchRegexes(providerCandidates, PROVIDER_MATCHERS);
   if (providerHit) return MASCOT_BY_ID[providerHit];
+
+  if (
+    options.fallbackToAina &&
+    (modelCandidates.length > 0 || providerCandidates.length > 0)
+  ) {
+    return MASCOT_BY_ID.aina;
+  }
 
   return null;
 }

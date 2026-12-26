@@ -56,12 +56,21 @@ test("model name takes precedence over multi-model provider fallback", () => {
   assert.equal(resolveMascot({ providerId: "acp-grok" })?.id, "grok");
 });
 
-test("returns null for unknown model and generic provider", () => {
+test("returns null for unknown model by default and falls back to Aina when enabled", () => {
   assert.equal(
     resolveMascot({ providerId: "acp-copilot", model: "unknown-local-llm" }),
     null,
   );
-  assert.equal(resolveMascot({}), null);
+  assert.equal(
+    resolveMascot(
+      { providerId: "acp-copilot", model: "unknown-local-llm" },
+      [],
+      { fallbackToAina: true },
+    )?.id,
+    "aina",
+  );
+  assert.equal(resolveMascot({}, [], { fallbackToAina: true }), null);
+  assert.equal(resolveMascot({ model: "aina-preview" })?.id, "aina");
 });
 
 test("parses and prioritizes user custom mappings", () => {
@@ -95,11 +104,11 @@ test("reports clear validation errors for invalid custom mappings", () => {
   assert.match(badMascot.errors[0]!, /unknown mascot/i);
 });
 
-test("catalog declares 8 distinct webp assets, accent colors, and all 4 state files exist", () => {
-  assert.equal(MASCOT_CATALOG.length, 8);
+test("catalog declares 9 distinct webp assets, accent colors, and all 4 state files exist", () => {
+  assert.equal(MASCOT_CATALOG.length, 9);
   const assetsDir = join(dirname(fileURLToPath(import.meta.url)), "assets");
   const files = new Set(MASCOT_CATALOG.map((item) => item.assetFile));
-  assert.equal(files.size, 8);
+  assert.equal(files.size, 9);
   for (const item of MASCOT_CATALOG) {
     assert.match(item.accentColor, /^#[0-9A-Fa-f]{6}$/, item.id);
     assert.equal(item.hasSittingSprite, true, `${item.id} hasSittingSprite`);
@@ -112,6 +121,7 @@ test("catalog declares 8 distinct webp assets, accent colors, and all 4 state fi
   assert.equal(mascotAssetFile("gemini", "working"), "gemini-working.webp");
   assert.equal(mascotAssetFile("gemini", "error"), "gemini-error.webp");
   assert.equal(mascotAssetFile("gpt", "sitting"), "gpt-sitting.webp");
+  assert.equal(mascotAssetFile("aina", "sitting"), "aina-sitting.webp");
 });
 
 test("evaluates perched easter egg probability boundaries", () => {

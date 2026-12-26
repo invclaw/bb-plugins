@@ -288,6 +288,30 @@
   animation: mm-hop-up 620ms cubic-bezier(0.22, 1, 0.36, 1) 1;
 }
 
+/* Compact circular head avatar inside the floating thread header pill */
+.mm-header-avatar {
+  position: relative;
+  display: inline-flex;
+  height: 1.5rem;
+  width: 1.5rem;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--foreground) 12%, transparent);
+  background: color-mix(in srgb, var(--mm-accent, #6d7cff) 14%, var(--background));
+  transition: box-shadow 200ms ease, border-color 200ms ease;
+}
+
+.mm-header-avatar-running {
+  border-color: color-mix(in srgb, var(--mm-accent, #6d7cff) 60%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--mm-accent, #6d7cff) 24%, transparent);
+}
+
+.mm-header-avatar-error {
+  border-color: color-mix(in srgb, var(--destructive) 65%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--destructive) 22%, transparent);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mm-enter,
   .mm-aura,

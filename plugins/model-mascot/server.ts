@@ -39,6 +39,11 @@ export default function plugin(bb: BbPluginApi) {
       label: "Show on new-thread screen",
       default: true,
     },
+    showInThreadHeader: {
+      type: "boolean",
+      label: "Show mascot pill in thread header",
+      default: true,
+    },
     showInThreadCard: {
       type: "boolean",
       label: "Show in thread context card",
@@ -48,6 +53,11 @@ export default function plugin(bb: BbPluginApi) {
       type: "boolean",
       label: "Also show in right thread rail",
       default: false,
+    },
+    useAinaFallback: {
+      type: "boolean",
+      label: "Use original Aina mascot for unrecognized models",
+      default: true,
     },
     animateWhenRunning: {
       type: "boolean",
