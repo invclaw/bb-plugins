@@ -564,17 +564,20 @@ function ThreadMascotHeaderPill({
     const museContent = (
       <>
         <span
-          className={`mm-muse-avatar ${isRunning && settings.animateWhenRunning ? "mm-muse-avatar-running" : ""} ${isError ? "mm-muse-avatar-error" : ""}`}
+          className={`mm-floating-chibi ${isRunning && settings.animateWhenRunning ? "mm-floating-chibi-running" : ""} ${isError ? "mm-floating-chibi-error" : ""}`}
           style={avatarStyle}
         >
+          {isRunning && settings.animateWhenRunning ? (
+            <span aria-hidden="true" className="mm-floating-chibi-aura" />
+          ) : null}
           <img
             src={mascotAssetUrl(pluginId, mascot, spriteState)}
             alt={mascot.displayName}
             draggable={false}
-            className="h-full w-full object-cover object-[50%_15%] scale-[1.42]"
+            className={`mm-floating-chibi-img ${isRunning && settings.animateWhenRunning ? "mm-sprite-running" : isError && settings.animateWhenRunning ? "mm-sprite-error" : ""}`}
           />
         </span>
-        <span className="mm-muse-label" style={avatarStyle}>
+        <span className="mm-floating-label" style={avatarStyle}>
           {isRunning ? (
             <span
               aria-hidden="true"
@@ -600,7 +603,7 @@ function ThreadMascotHeaderPill({
           aria-expanded={isSecondaryPanelOpen}
           aria-label={`${mascot.displayName}${isSecondaryPanelOpen ? " (close details)" : " (open details)"}`}
           title={tooltip}
-          className="mm-muse-medallion focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="mm-floating-mascot focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           {museContent}
         </button>
@@ -608,7 +611,7 @@ function ThreadMascotHeaderPill({
     }
 
     return (
-      <span title={tooltip} className="mm-muse-medallion">
+      <span title={tooltip} className="mm-floating-mascot">
         {museContent}
       </span>
     );
