@@ -560,6 +560,60 @@ function ThreadMascotHeaderPill({
     "--mm-accent": mascot.accentColor,
   } as CSSProperties;
 
+  if (headerStyle === "floating") {
+    const museContent = (
+      <>
+        <span
+          className={`mm-muse-avatar ${isRunning && settings.animateWhenRunning ? "mm-muse-avatar-running" : ""} ${isError ? "mm-muse-avatar-error" : ""}`}
+          style={avatarStyle}
+        >
+          <img
+            src={mascotAssetUrl(pluginId, mascot, spriteState)}
+            alt={mascot.displayName}
+            draggable={false}
+            className="h-full w-full object-cover object-[50%_15%] scale-[1.42]"
+          />
+        </span>
+        <span className="mm-muse-label" style={avatarStyle}>
+          {isRunning ? (
+            <span
+              aria-hidden="true"
+              style={{ backgroundColor: mascot.accentColor }}
+              className={`h-1.5 w-1.5 shrink-0 rounded-full ${settings.animateWhenRunning ? "mm-status-dot" : ""}`}
+            />
+          ) : isError ? (
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-1.5 shrink-0 rounded-full bg-destructive"
+            />
+          ) : null}
+          <span className="max-w-[9rem] truncate">{mascot.displayName}</span>
+        </span>
+      </>
+    );
+
+    if (onToggleSecondaryPanel) {
+      return (
+        <button
+          type="button"
+          onClick={onToggleSecondaryPanel}
+          aria-expanded={isSecondaryPanelOpen}
+          aria-label={`${mascot.displayName}${isSecondaryPanelOpen ? " (close details)" : " (open details)"}`}
+          title={tooltip}
+          className="mm-muse-medallion focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          {museContent}
+        </button>
+      );
+    }
+
+    return (
+      <span title={tooltip} className="mm-muse-medallion">
+        {museContent}
+      </span>
+    );
+  }
+
   const content = (
     <>
       <span
