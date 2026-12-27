@@ -144,7 +144,37 @@ export function mascotAssetFile(id: MascotId, state: MascotState = "idle"): stri
 }
 
 export function mascotWorkingSheetFile(id: MascotId): string {
-  return `${id}-working-sheet.webp`;
+  return `${id}-working-anim.webp`;
+}
+
+export const BB_THREAD_LIST_REDUCE_MOTION_KEYS = [
+  "bb.thread-list.reduceMotion",
+  "bb.thread-list-extras.reduceMotion",
+] as const;
+
+export function parseBbReduceMotionChoice(
+  raw: string | null | undefined,
+): boolean | null {
+  if (raw === "true") return true;
+  if (raw === "false") return false;
+  return null;
+}
+
+export function resolveShouldAnimateMascot(args: {
+  readonly pluginAnimateEnabled: boolean;
+  readonly systemPrefersReducedMotion: boolean;
+  readonly bbReduceMotionChoice: boolean | null;
+  readonly isCoarsePointer: boolean;
+  readonly documentHidden?: boolean;
+}): boolean {
+  if (!args.pluginAnimateEnabled) return false;
+  if (args.documentHidden) return false;
+  if (args.systemPrefersReducedMotion) return false;
+  const bbReduced =
+    args.bbReduceMotionChoice !== null
+      ? args.bbReduceMotionChoice
+      : args.isCoarsePointer;
+  return !bbReduced;
 }
 
 export function shouldTriggerPerchEasterEgg(

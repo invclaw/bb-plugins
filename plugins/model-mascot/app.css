@@ -143,9 +143,9 @@
     color-mix(in srgb, var(--mm-accent, var(--primary)) 34%, transparent) 0%,
     transparent 70%
   );
+  opacity: 0.36;
   filter: blur(8px);
   pointer-events: none;
-  animation: mm-aura-pulse 1.6s ease-in-out infinite;
 }
 
 .mm-sprite {
@@ -238,7 +238,7 @@
 }
 
 .mm-status-dot {
-  animation: mm-dot-pulse 1.1s ease-in-out infinite;
+  opacity: 0.95;
 }
 
 /* Relaxed seated sway while perched on the project bar */
@@ -401,8 +401,8 @@
     color-mix(in srgb, var(--mm-accent, #6d7cff) 40%, transparent) 0%,
     transparent 70%
   );
+  opacity: 0.36;
   filter: blur(8px);
-  animation: mm-aura-pulse 1.5s ease-in-out infinite;
 }
 
 .mm-floating-chibi-img {
@@ -444,79 +444,38 @@
   }
 }
 
-/* Stepped sprite-sheet frame animation (compositor-only transform, follows activity-motion.css) */
-@keyframes mm-sheet-play {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(-100%, 0, 0);
-  }
-}
-
-.mm-sheet-viewport {
-  position: relative;
-  display: inline-block;
-  overflow: hidden;
-  flex-shrink: 0;
-}
-
-.mm-sheet-strip {
-  display: block;
-  height: 100%;
-  width: calc(var(--mm-frames, 4) * 100%);
-  max-width: none;
-  object-fit: fill;
-  will-change: transform;
-  animation: mm-sheet-play 1.48s steps(var(--mm-frames, 4), end) infinite;
-  user-select: none;
-  pointer-events: none;
-}
-
 /* Follow platform hidden-document and inert pause contract (matches activity-motion.css) */
 :root[data-bb-document-hidden] :is(
-  .mm-aura,
-  .mm-floating-chibi-aura,
   .mm-sprite-idle,
   .mm-sprite-running,
   .mm-sprite-error,
   .mm-sprite-sitting,
-  .mm-sheet-strip,
   .mm-bubble,
   .mm-bubble-dot,
-  .mm-sparkle,
-  .mm-status-dot
+  .mm-sparkle
 ),
 [inert] :is(
-  .mm-aura,
-  .mm-floating-chibi-aura,
   .mm-sprite-idle,
   .mm-sprite-running,
   .mm-sprite-error,
   .mm-sprite-sitting,
-  .mm-sheet-strip,
   .mm-bubble,
   .mm-bubble-dot,
-  .mm-sparkle,
-  .mm-status-dot
+  .mm-sparkle
 ) {
   animation-play-state: paused;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .mm-enter,
-  .mm-aura,
-  .mm-floating-chibi-aura,
   .mm-sprite-idle,
   .mm-sprite-running,
   .mm-sprite-error,
   .mm-sprite-sitting,
   .mm-sprite-hop-up,
-  .mm-sheet-strip,
   .mm-bubble,
   .mm-bubble-dot,
-  .mm-sparkle,
-  .mm-status-dot {
+  .mm-sparkle {
     animation: none;
   }
   .mm-hero-mover-hopping,

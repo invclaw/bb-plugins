@@ -25,12 +25,15 @@ import {
   useSettings,
 } from "@get-bb/plugin-sdk/app";
 import {
+  BB_THREAD_LIST_REDUCE_MOTION_KEYS,
   MASCOT_CATALOG,
   MASCOT_SIZES,
   mascotAssetFile,
   mascotWorkingSheetFile,
+  parseBbReduceMotionChoice,
   parseCustomMappings,
   resolveMascot,
+  resolveShouldAnimateMascot,
   shouldTriggerPerchEasterEgg,
   type CustomMappingRule,
   type MascotDefinition,
@@ -74,29 +77,105 @@ function readMascotSize(value: unknown): MascotSize {
 }
 
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+const COARSE_POINTER_QUERY = "(pointer: coarse)";
 
-function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(() =>
+function readBbReduceMotionFromStorage(): boolean | null {
+  if (typeof window === "undefined") return null;
+  try {
+    for (const key of BB_THREAD_LIST_REDUCE_MOTION_KEYS) {
+      const parsed = parseBbReduceMotionChoice(window.localStorage.getItem(key));
+      if (parsed !== null) return parsed;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function useMediaMatches(query: string): boolean {
+  const [matches, setMatches] = useState(() =>
     typeof window !== "undefined" && typeof window.matchMedia === "function"
-      ? window.matchMedia(REDUCED_MOTION_QUERY).matches
+      ? window.matchMedia(query).matches
       : false,
   );
   useEffect(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
       return;
     }
-    const media = window.matchMedia(REDUCED_MOTION_QUERY);
-    setReduced(media.matches);
-    const onChange = (event: MediaQueryListEvent) => setReduced(event.matches);
+    const media = window.matchMedia(query);
+    setMatches(media.matches);
+    const onChange = (event: MediaQueryListEvent) => setMatches(event.matches);
     media.addEventListener("change", onChange);
     return () => media.removeEventListener("change", onChange);
+  }, [query]);
+  return matches;
+}
+
+function useBbReduceMotionChoice(): boolean | null {
+  const [choice, setChoice] = useState<boolean | null>(() =>
+    readBbReduceMotionFromStorage(),
+  );
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const sync = () => {
+      const next = readBbReduceMotionFromStorage();
+      setChoice((prev) => (prev === next ? prev : next));
+    };
+    sync();
+    const onStorage = (event: StorageEvent) => {
+      if (
+        event.key === null ||
+        (BB_THREAD_LIST_REDUCE_MOTION_KEYS as readonly string[]).includes(
+          event.key,
+        )
+      ) {
+        sync();
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    window.addEventListener("focus", sync);
+    document.addEventListener("visibilitychange", sync);
+    const observer =
+      typeof MutationObserver !== "undefined" && document.head
+        ? new MutationObserver(sync)
+        : null;
+    observer?.observe(document.head, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("focus", sync);
+      document.removeEventListener("visibilitychange", sync);
+      observer?.disconnect();
+    };
   }, []);
-  return reduced;
+  return choice;
+}
+
+function useDocumentHidden(): boolean {
+  const [hidden, setHidden] = useState(() =>
+    typeof document !== "undefined"
+      ? document.visibilityState === "hidden"
+      : false,
+  );
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const sync = () => setHidden(document.visibilityState === "hidden");
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    return () => document.removeEventListener("visibilitychange", sync);
+  }, []);
+  return hidden;
 }
 
 function useMascotSettings(): MascotSettings {
   const { values } = useSettings();
-  const prefersReducedMotion = usePrefersReducedMotion();
+  const prefersReducedMotion = useMediaMatches(REDUCED_MOTION_QUERY);
+  const isCoarsePointer = useMediaMatches(COARSE_POINTER_QUERY);
+  const bbReduceMotionChoice = useBbReduceMotionChoice();
+  const documentHidden = useDocumentHidden();
   const safeValues = values ?? {};
   const rawMappings =
     typeof safeValues.customMappings === "string"
@@ -109,8 +188,13 @@ function useMascotSettings(): MascotSettings {
     showInThreadCard: readBoolean(safeValues.showInThreadCard, false),
     showInThreadRail: readBoolean(safeValues.showInThreadRail, false),
     useAinaFallback: readBoolean(safeValues.useAinaFallback, true),
-    animateWhenRunning:
-      readBoolean(safeValues.animateWhenRunning, true) && !prefersReducedMotion,
+    animateWhenRunning: resolveShouldAnimateMascot({
+      pluginAnimateEnabled: readBoolean(safeValues.animateWhenRunning, true),
+      systemPrefersReducedMotion: prefersReducedMotion,
+      bbReduceMotionChoice,
+      isCoarsePointer,
+      documentHidden,
+    }),
     mascotSize: readMascotSize(safeValues.mascotSize),
     perchEasterEggChance: readPercentage(safeValues.perchEasterEggChance, 15),
     customRules: parsed.rules,
@@ -142,22 +226,13 @@ function WorkingSpriteSheet({
   pluginId: string;
   className: string;
 }) {
-  const frames = mascot.workingSpriteFrames ?? 1;
   return (
-    <span
-      role="img"
-      aria-label={`${mascot.displayName} mascot`}
-      style={{ "--mm-frames": frames } as CSSProperties}
-      className={`mm-sheet-viewport ${className}`}
-    >
-      <img
-        src={mascotWorkingSheetUrl(pluginId, mascot)}
-        alt=""
-        aria-hidden="true"
-        draggable={false}
-        className="mm-sheet-strip"
-      />
-    </span>
+    <img
+      src={mascotWorkingSheetUrl(pluginId, mascot)}
+      alt={`${mascot.displayName} mascot`}
+      draggable={false}
+      className={`object-contain ${className}`}
+    />
   );
 }
 
@@ -225,9 +300,9 @@ function useResolvedMascot(args: {
 }
 
 const NEW_THREAD_SIZE_CLASS: Readonly<Record<MascotSize, string>> = {
-  compact: "h-20 w-20 sm:h-36 sm:w-36",
-  medium: "h-24 w-24 sm:h-48 sm:w-48",
-  large: "h-28 w-28 sm:h-60 sm:w-60",
+  compact: "h-24 w-24 sm:h-36 sm:w-36",
+  medium: "h-32 w-32 sm:h-48 sm:w-48",
+  large: "h-36 w-36 sm:h-60 sm:w-60",
 };
 
 const NEW_THREAD_SITTING_SIZE_CLASS: Readonly<Record<MascotSize, string>> = {
@@ -329,7 +404,7 @@ function MascotFigure({
           className={`mm-sprite object-contain ${sizeClass} ${motionClass}`}
         />
       )}
-      {isRunning && animate && !compactIndicators ? (
+      {isRunning && animate && !useWorkingSheet && !compactIndicators ? (
         <>
           <span aria-hidden="true" className="mm-bubble">
             <span className="mm-bubble-dot" />
@@ -1059,21 +1134,18 @@ ${sectionSelector}:not(:has([data-model-mascot-hero])) {
   flex-direction: column;
   justify-content: center;
 }
-[data-testid="root-compose-compact-scroll-content"]:has([data-model-mascot-hero]) > [data-testid="root-compose-compact-leading-spacer"] {
-  display: none;
-}
-[data-testid="root-compose-compact-scroll-content"]:has([data-model-mascot-hero]) {
-  justify-content: flex-start;
-}
 [data-testid="root-compose-compact-scroll-content"] > div:has(> [data-testid="plugin-homepage-sections"]) {
-  display: flex;
-  flex-direction: column;
+  position: relative;
 }
 [data-testid="root-compose-compact-scroll-content"] [data-testid="plugin-homepage-sections"]:has(> ${sectionSelector}:only-child) {
-  order: -1;
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  right: 0;
   min-height: auto;
   margin-top: 0;
-  margin-bottom: 0.25rem;
+  margin-bottom: 0;
+  padding-bottom: clamp(1rem, 11vh, 5.75rem);
 }
 [data-testid="plugin-homepage-sections"]:has(> ${sectionSelector}:only-child:not(:has([data-model-mascot-hero]))) {
   display: none;
