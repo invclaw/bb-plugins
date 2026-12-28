@@ -19,3 +19,16 @@ npm test
 bb plugin build .
 bb plugin install . --yes
 ```
+
+## Localization
+
+BB supplies the active display language and fallback rules. Put plugin metadata
+and declarative settings in `locales/<locale>.json`. Use the SDK translator in
+`i18n.ts` and its `useT()` hook for live UI, including settings preview headings.
+Slot registration titles are read once by the host.
+
+Keep model names and variant names unchanged across languages. Translate only
+the separate reasoning level. The standard depth labels follow BB's
+`reasoning-labels` catalog, which is private to the host. Check wording against
+that catalog when adding languages. Run `npm test` to check labels, placeholders
+and settings coverage.

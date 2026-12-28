@@ -1,3 +1,4 @@
+import { t as slotText, useT, translateDepth } from "./i18n.js";
 import { modelLabel } from "./model-label.js";
 import {
   useEffect,
@@ -29,6 +30,7 @@ import {
   BB_THREAD_LIST_REDUCE_MOTION_KEYS,
   MASCOT_CATALOG,
   MASCOT_SIZES,
+  MASCOT_STATES,
   mascotAssetFile,
   mascotWorkingSheetFile,
   parseBbReduceMotionChoice,
@@ -230,7 +232,7 @@ function WorkingSpriteSheet({
   return (
     <img
       src={mascotWorkingSheetUrl(pluginId, mascot)}
-      alt={`${mascot.displayName} mascot`}
+      alt={mascot.displayName}
       draggable={false}
       className={`object-contain ${className}`}
     />
@@ -400,7 +402,7 @@ function MascotFigure({
       ) : (
         <img
           src={mascotAssetUrl(pluginId, mascot, mascotState)}
-          alt={`${mascot.displayName} mascot`}
+          alt={mascot.displayName}
           draggable={false}
           className={`mm-sprite object-contain ${sizeClass} ${motionClass}`}
         />
@@ -437,6 +439,7 @@ function StatusPill({
   animate: boolean;
   accentColor: string;
 }) {
+  const t = useT();
   if (visualState === "running") {
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/60 px-2 py-0.5 text-[11px] font-medium text-foreground">
@@ -445,20 +448,20 @@ function StatusPill({
           style={{ backgroundColor: accentColor }}
           className={`h-1.5 w-1.5 rounded-full ${animate ? "mm-status-dot" : ""}`}
         />
-        工作中
+        {t("working")}
       </span>
     );
   }
   if (visualState === "error") {
     return (
       <span className="inline-flex items-center gap-1 rounded-full border border-destructive/30 bg-destructive/10 px-2 py-0.5 text-[11px] font-medium text-destructive">
-        出错
+        {t("error")}
       </span>
     );
   }
   return (
     <span className="inline-flex items-center rounded-full px-1.5 py-0.5 text-[11px] text-muted-foreground">
-      待命
+      {t("idle")}
     </span>
   );
 }
@@ -466,6 +469,7 @@ function StatusPill({
 const PERCH_OVERHANG_RATIO = 0.31;
 
 function NewThreadMascotHero(_props: PluginHomepageSectionProps) {
+  const t = useT();
   const settings = useMascotSettings();
   const pluginId = experimental_usePluginId();
   const composer = useComposer();
@@ -569,7 +573,12 @@ function NewThreadMascotHero(_props: PluginHomepageSectionProps) {
 
   if (!settings.showOnNewThread || !mascot) return null;
 
-  const label = modelLabel(selection?.model, selection?.reasoningLevel, mascot.id);
+  const label = modelLabel(
+    selection?.model,
+    selection?.reasoningLevel,
+    mascot.id,
+    (level) => translateDepth(level, t),
+  );
   const moverStyle: CSSProperties = {
     transform: isPerched ? `translateY(${perchOffsetY}px)` : "translateY(0px)",
   };
@@ -596,7 +605,7 @@ function NewThreadMascotHero(_props: PluginHomepageSectionProps) {
           <img
             key={`${mascot.id}-${isPerched ? "sitting" : "idle"}`}
             src={mascotAssetUrl(pluginId, mascot, isPerched ? "sitting" : "idle")}
-            alt={`${mascot.displayName} mascot`}
+            alt={mascot.displayName}
             draggable={false}
             className={`mm-sprite object-contain ${
               isPerched
@@ -624,6 +633,7 @@ function useThreadMascotData(
   customRules: readonly CustomMappingRule[],
   fallbackToAina: boolean,
 ) {
+  const t = useT();
   const { threads } = experimental_useSidebarThreads();
   const thread = threads.find((entry) => entry.id === threadId);
   const composers = useComposers();
@@ -647,7 +657,12 @@ function useThreadMascotData(
   );
   return {
     mascot,
-    label: modelLabel(model, threadComposer?.selection?.reasoningLevel, mascot?.id),
+    label: modelLabel(
+      model,
+      threadComposer?.selection?.reasoningLevel,
+      mascot?.id,
+      (level) => translateDepth(level, t),
+    ),
     providerName,
     visualState,
     threadTitle: thread?.title ?? null,
@@ -670,6 +685,7 @@ function ThreadMascotHeaderPill({
   isSecondaryPanelOpen,
   onToggleSecondaryPanel,
 }: MascotThreadHeaderTitleProps) {
+  const t = useT();
   const settings = useMascotSettings();
   const pluginId = experimental_usePluginId();
   const { mascot, label, visualState, threadTitle: sidebarTitle } =
@@ -769,7 +785,7 @@ function ThreadMascotHeaderPill({
           type="button"
           onClick={onToggleSecondaryPanel}
           aria-expanded={isSecondaryPanelOpen}
-          aria-label={`${title}${isSecondaryPanelOpen ? " (close details)" : " (open details)"}`}
+          aria-label={t(isSecondaryPanelOpen ? "close" : "open", { name: title })}
           title={tooltip}
           className="mm-floating-mascot focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
@@ -808,7 +824,7 @@ function ThreadMascotHeaderPill({
             style={{ backgroundColor: mascot.accentColor }}
             className={`h-1.5 w-1.5 rounded-full ${settings.animateWhenRunning ? "mm-status-dot" : ""}`}
           />
-          <span className="hidden sm:inline">工作中</span>
+          <span className="hidden sm:inline">{t("working")}</span>
         </span>
       ) : isError ? (
         <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-destructive">
@@ -816,7 +832,7 @@ function ThreadMascotHeaderPill({
             aria-hidden="true"
             className="h-1.5 w-1.5 rounded-full bg-destructive"
           />
-          <span className="hidden sm:inline">出错</span>
+          <span className="hidden sm:inline">{t("error")}</span>
         </span>
       ) : null}
     </>
@@ -828,7 +844,7 @@ function ThreadMascotHeaderPill({
         type="button"
         onClick={onToggleSecondaryPanel}
         aria-expanded={isSecondaryPanelOpen}
-        aria-label={`${title}${isSecondaryPanelOpen ? " (close details)" : " (open details)"}`}
+        aria-label={t(isSecondaryPanelOpen ? "close" : "open", { name: title })}
         title={tooltip}
         className="mm-header-pill inline-flex min-w-0 max-w-full items-center gap-2 rounded-full text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
@@ -944,6 +960,7 @@ function ThreadMascotRailItem({
   threadId,
   visible,
 }: ExperimentalThreadRailProps) {
+  const t = useT();
   const settings = useMascotSettings();
   const pluginId = experimental_usePluginId();
   const { mascot, label, visualState } = useThreadMascotData(
@@ -957,7 +974,7 @@ function ThreadMascotRailItem({
   return (
     <div
       className="flex flex-col items-center gap-1 pt-2"
-      title={`${label ?? mascot.displayName}${visualState === "running" ? " · 工作中" : ""}`}
+      title={`${label ?? mascot.displayName}${visualState === "running" ? " · " + t("working") : ""}`}
     >
       <MascotFigure
         mascot={mascot}
@@ -972,6 +989,7 @@ function ThreadMascotRailItem({
 }
 
 function MascotSettingsPreview(_props: PluginSettingsSectionProps) {
+  const t = useT();
   const settings = useMascotSettings();
   const pluginId = experimental_usePluginId();
   const [probe, setProbe] = useState("");
@@ -988,22 +1006,21 @@ function MascotSettingsPreview(_props: PluginSettingsSectionProps) {
 
   return (
     <div className="space-y-4">
+      <div>
+        <h3 className="text-sm font-medium">{t("gallery")}</h3>
+        <p className="text-xs text-muted-foreground">{t("description")}</p>
+      </div>
       <div className="rounded-lg border border-border bg-card p-3">
         <div className="mb-2 flex items-center justify-between gap-2">
           <div>
             <div className="text-xs font-medium text-foreground">
-              自定义映射格式说明
+              {t("help")}
             </div>
             <div className="text-xs text-muted-foreground">
-              在上方「Custom model/provider mappings」中每行写一条{" "}
-              <code className="rounded bg-muted px-1 py-0.5 text-[11px]">
-                关键词 = 角色ID
-              </code>
-              （如{" "}
+              {t("instructions")}{" "}
               <code className="rounded bg-muted px-1 py-0.5 text-[11px]">
                 acp-codebuddy = glm
               </code>
-              ），支持 <code className="text-[11px]">#</code> 注释，优先于内置规则。
             </div>
           </div>
         </div>
@@ -1012,7 +1029,7 @@ function MascotSettingsPreview(_props: PluginSettingsSectionProps) {
             type="text"
             value={probe}
             onChange={(event) => setProbe(event.target.value)}
-            placeholder="输入任意模型名或 Provider ID 测试匹配，例如 Gemini Neon / acp-codebuddy"
+            placeholder={t("probe")}
             className="h-8 min-w-64 flex-1 rounded-md border border-border bg-background px-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
           />
           {probe.trim() ? (
@@ -1030,26 +1047,19 @@ function MascotSettingsPreview(_props: PluginSettingsSectionProps) {
                   <span className="text-muted-foreground">({matched.id})</span>
                 </>
               ) : (
-                <span className="text-muted-foreground">未命中（默认隐藏）</span>
+                <span className="text-muted-foreground">{t("missing")}</span>
               )}
             </div>
           ) : null}
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-medium text-muted-foreground">
-          预览状态（{MASCOT_CATALOG.length} 位角色 × 4 态）
+          {t("preview", { count: MASCOT_CATALOG.length })}
         </span>
         <div className="inline-flex rounded-md border border-border bg-muted/40 p-0.5 text-xs">
-          {(
-            [
-              ["idle", "待命"],
-              ["working", "工作中"],
-              ["error", "出错"],
-              ["sitting", "坐姿彩蛋"],
-            ] as const
-          ).map(([stateKey, label]) => (
+          {MASCOT_STATES.map((stateKey) => (
             <button
               key={stateKey}
               type="button"
@@ -1060,7 +1070,7 @@ function MascotSettingsPreview(_props: PluginSettingsSectionProps) {
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              {label}
+              {t(stateKey)}
             </button>
           ))}
         </div>
@@ -1084,7 +1094,7 @@ function MascotSettingsPreview(_props: PluginSettingsSectionProps) {
             ) : (
               <img
                 src={mascotAssetUrl(pluginId, mascot, previewState)}
-                alt={`${mascot.displayName} (${previewState})`}
+                alt={`${mascot.displayName} (${t(previewState)})`}
                 draggable={false}
                 className="mm-sprite h-24 w-24 object-contain"
               />
@@ -1162,7 +1172,7 @@ ${sectionSelector}:not(:has([data-model-mascot-hero])) {
 
   app.slots.homepageSection({
     id: HOMEPAGE_SLOT_ID,
-    title: "Model Mascot",
+    title: slotText("home"),
     component: NewThreadMascotHero,
   });
 
@@ -1187,7 +1197,7 @@ ${sectionSelector}:not(:has([data-model-mascot-hero])) {
 
   extendedSlots.experimental_threadInfoSection?.({
     id: "thread-mascot-profile",
-    title: "Mascot",
+    title: slotText("mascot"),
     group: SECTION_GROUPS.related,
     order: 5,
     component: ThreadMascotInfoDrawerSection,
@@ -1195,7 +1205,7 @@ ${sectionSelector}:not(:has([data-model-mascot-hero])) {
 
   app.slots.experimental_threadContextItem({
     id: "thread-mascot",
-    title: "Mascot",
+    title: slotText("mascot"),
     group: SECTION_GROUPS.related,
     order: 90,
     card: {
@@ -1211,9 +1221,6 @@ ${sectionSelector}:not(:has([data-model-mascot-hero])) {
 
   app.slots.settingsSection({
     id: "mascot-gallery",
-    title: "Mascot Gallery & Mapping Tester",
-    description:
-      "Preview all 9 chibi mascots (including Aina original) and test model/provider matching rules.",
     component: MascotSettingsPreview,
   });
 });

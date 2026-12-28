@@ -90,6 +90,7 @@ export function modelLabel(
   model?: string | null,
   reasoning?: string | null,
   mascot?: MascotId,
+  translateLevel?: (level: string) => string,
 ) {
   if (!model?.trim()) return null;
   const raw = model.trim();
@@ -107,5 +108,5 @@ export function modelLabel(
     /^X ?High$/i,
     "Extra High",
   );
-  return level ? name + " · " + level : name;
+  return level ? name + " · " + (translateLevel?.(level) ?? level) : name;
 }
