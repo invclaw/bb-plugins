@@ -1,4 +1,4 @@
-import { experimental_createPluginI18n } from "@get-bb/plugin-sdk/app";
+import * as sdk from "@get-bb/plugin-sdk/app";
 
 export const catalogs = {
   en: {
@@ -97,6 +97,8 @@ type Translate = (
   params?: Record<string, string | number>,
 ) => string;
 
+// Namespace access also builds with older BB shims that omit this export.
+const { experimental_createPluginI18n } = sdk;
 export const i18n = experimental_createPluginI18n?.(catalogs);
 
 // Earlier hosts may lack the experimental locale API.
