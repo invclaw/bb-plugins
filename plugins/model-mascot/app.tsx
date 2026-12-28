@@ -569,7 +569,7 @@ function NewThreadMascotHero(_props: PluginHomepageSectionProps) {
 
   if (!settings.showOnNewThread || !mascot) return null;
 
-  const label = modelLabel(selection?.model, selection?.reasoningLevel);
+  const label = modelLabel(selection?.model, selection?.reasoningLevel, mascot.id);
   const moverStyle: CSSProperties = {
     transform: isPerched ? `translateY(${perchOffsetY}px)` : "translateY(0px)",
   };
@@ -647,7 +647,7 @@ function useThreadMascotData(
   );
   return {
     mascot,
-    label: modelLabel(model, threadComposer?.selection?.reasoningLevel),
+    label: modelLabel(model, threadComposer?.selection?.reasoningLevel, mascot?.id),
     providerName,
     visualState,
     threadTitle: thread?.title ?? null,
@@ -946,7 +946,7 @@ function ThreadMascotRailItem({
 }: ExperimentalThreadRailProps) {
   const settings = useMascotSettings();
   const pluginId = experimental_usePluginId();
-  const { mascot, visualState } = useThreadMascotData(
+  const { mascot, label, visualState } = useThreadMascotData(
     threadId,
     settings.customRules,
     settings.useAinaFallback,
@@ -957,7 +957,7 @@ function ThreadMascotRailItem({
   return (
     <div
       className="flex flex-col items-center gap-1 pt-2"
-      title={`${mascot.displayName}${visualState === "running" ? " · 工作中" : ""}`}
+      title={`${label ?? mascot.displayName}${visualState === "running" ? " · 工作中" : ""}`}
     >
       <MascotFigure
         mascot={mascot}

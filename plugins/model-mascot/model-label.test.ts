@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { modelLabel } from "./model-label.js";
+import { resolveMascot } from "./mascots.js";
 
 test("formats composer selections without routing prefixes or duplicate branding", () => {
   const cases = [
@@ -25,4 +26,35 @@ test("keeps custom model spelling and never invents a selection", () => {
   assert.equal(modelLabel("proxy/MyCustom-ABC"), "MyCustom-ABC");
   assert.equal(modelLabel(" ", "high"), null);
   assert.equal(modelLabel(null), null);
+});
+
+test("shows the model name when Aina stands in for a missing icon", () => {
+  for (const [model, expected] of [
+    ["hy4std", "Hy4"],
+    ["auto-smart", "Auto"],
+    ["composer-2.5", "Composer 2.5"],
+    ["minimax-m3.1-flash", "MiniMax M3.1 Flash"],
+    ["mimo-v2.6-pro", "Xiaomi MiMo V2.6 Pro"],
+    ["proxy/MyCustom-ABC", "MyCustom-ABC"],
+  ]) {
+    const mascot = resolveMascot({ model }, [], { fallbackToAina: true });
+    assert.equal(mascot?.id, "aina");
+    assert.equal(modelLabel(model, "high", mascot?.id), expected + " · High");
+  }
+});
+
+test("keeps the family when a custom mapping uses Aina", () => {
+  assert.equal(
+    modelLabel("gpt-6.3-astra", "medium", "aina"),
+    "GPT-6.3 Astra · Medium",
+  );
+  assert.equal(modelLabel("claude-opus-5-6", null, "aina"), "Claude Opus 5.6");
+  assert.equal(
+    modelLabel("gemini-4-neon", "high", "aina"),
+    "Gemini 4 Neon · High",
+  );
+  assert.equal(
+    modelLabel("gpt-6.3-astra", "medium", "gpt"),
+    "6.3 Astra · Medium",
+  );
 });
