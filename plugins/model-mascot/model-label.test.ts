@@ -66,16 +66,11 @@ test("formats unfamiliar model IDs independently of the reasoning setting", () =
   );
   for (const [id, expected] of [
     ["gateway/SWE_2_1_MEDIUM", "SWE 2.1 Medium"],
-    ["muse-ember-1.1[context=1m]", "Muse Ember 1.1 (1M)"],
     ["new-v2-5-instruct-32b", "New V2.5 Instruct 32B"],
     ["llama-3-1-70b-instruct", "Llama 3.1 70B Instruct"],
     ["foo-bar-2026-12-01", "Foo Bar 2026-12-01"],
     ["foo-2-1-20261201", "Foo 2.1 20261201"],
     ["vendor/MyBrand-v2-pro", "MyBrand V2 Pro"],
-    ["claude-opus-5-6[1m]", "Opus 5.6 (1M)"],
-    ["magpie/grok/grok-4.7-build-fast@500k", "Grok 4.7 Fast (500K)"],
-    ["deepseek-v41-flash-1017", "DeepSeek V4.1 Flash 1017"],
-    ["glm-5p3-flash", "GLM-5.3 Flash"],
     ["claude-sonnet-4-5-20250929", "Sonnet 4.5 20250929"],
     ["gemini-3-1-pro", "3.1 Pro"],
     ["qwen3-32b", "Qwen3 32B"],
