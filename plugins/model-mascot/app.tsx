@@ -43,6 +43,10 @@ import {
   type MascotSize,
   type MascotState,
 } from "./mascots.js";
+import {
+  EMPTY_MODEL_FALLBACK_GRACE_MS,
+  mascotSelectionCache,
+} from "./selection-cache.js";
 import "./app.css";
 
 interface MascotSettings {
@@ -474,11 +478,34 @@ function NewThreadMascotHero(_props: PluginHomepageSectionProps) {
   const pluginId = experimental_usePluginId();
   const composer = useComposer();
   const selection = composer.selection;
-  const { mascot } = useResolvedMascot({
+  const effectiveSelection = mascotSelectionCache.resolveNewThreadSelection({
+    providerId: selection?.providerId,
     model: selection?.model,
+    reasoningLevel: selection?.reasoningLevel,
+  });
+
+  useEffect(() => {
+    if (!selection?.providerId || !selection?.model) return;
+    mascotSelectionCache.rememberNewThreadSelection({
+      providerId: selection.providerId,
+      model: selection.model,
+      reasoningLevel: selection.reasoningLevel,
+    });
+    return () => {
+      mascotSelectionCache.rememberNewThreadSelection({
+        providerId: selection.providerId,
+        model: selection.model,
+        reasoningLevel: selection.reasoningLevel,
+      });
+    };
+  }, [selection?.providerId, selection?.model, selection?.reasoningLevel]);
+
+  const { mascot } = useResolvedMascot({
+    model: effectiveSelection.model,
     providerId: selection?.providerId,
     customRules: settings.customRules,
-    fallbackToAina: settings.useAinaFallback,
+    fallbackToAina:
+      settings.useAinaFallback && effectiveSelection.allowAinaFallback,
   });
 
   const heroRef = useRef<HTMLDivElement>(null);
@@ -574,8 +601,8 @@ function NewThreadMascotHero(_props: PluginHomepageSectionProps) {
   if (!settings.showOnNewThread || !mascot) return null;
 
   const label = modelLabel(
-    selection?.model,
-    selection?.reasoningLevel,
+    effectiveSelection.model,
+    effectiveSelection.reasoningLevel,
     mascot.id,
     (level) => translateDepth(level, t),
   );
@@ -641,14 +668,48 @@ function useThreadMascotData(
     (entry) =>
       entry.scope.kind === "thread" && entry.scope.threadId === threadId,
   );
-  const model = threadComposer?.selection?.model ?? null;
+  const liveModel = threadComposer?.selection?.model ?? null;
+  const liveReasoning = threadComposer?.selection?.reasoningLevel ?? null;
   const providerId =
     threadComposer?.selection?.providerId ?? thread?.providerId ?? null;
+  const hasThreadComposer = Boolean(threadComposer);
+
+  const [graceElapsedForThreadId, setGraceElapsedForThreadId] = useState<
+    string | null
+  >(null);
+
+  useEffect(() => {
+    if (!hasThreadComposer || liveModel) return;
+    const timer = window.setTimeout(() => {
+      setGraceElapsedForThreadId(threadId);
+    }, EMPTY_MODEL_FALLBACK_GRACE_MS);
+    return () => window.clearTimeout(timer);
+  }, [hasThreadComposer, liveModel, threadId]);
+
+  useEffect(() => {
+    if (!liveModel) return;
+    mascotSelectionCache.rememberThreadSelection({
+      threadId,
+      providerId,
+      model: liveModel,
+      reasoningLevel: liveReasoning,
+    });
+  }, [threadId, providerId, liveModel, liveReasoning]);
+
+  const effectiveSelection = mascotSelectionCache.resolveThreadSelection({
+    threadId,
+    providerId,
+    model: liveModel,
+    reasoningLevel: liveReasoning,
+    hasThreadComposer,
+    fallbackGraceElapsed: graceElapsedForThreadId === threadId,
+  });
+
   const { mascot, providerName } = useResolvedMascot({
-    model,
+    model: effectiveSelection.model,
     providerId,
     customRules,
-    fallbackToAina,
+    fallbackToAina: fallbackToAina && effectiveSelection.allowAinaFallback,
   });
   const visualState = resolveThreadVisualState(
     thread?.status,
@@ -658,8 +719,8 @@ function useThreadMascotData(
   return {
     mascot,
     label: modelLabel(
-      model,
-      threadComposer?.selection?.reasoningLevel,
+      effectiveSelection.model,
+      effectiveSelection.reasoningLevel,
       mascot?.id,
       (level) => translateDepth(level, t),
     ),
