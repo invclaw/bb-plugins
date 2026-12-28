@@ -69,8 +69,9 @@ test("keeps a thread's cached model when composer selection momentarily clears m
     "claude",
   );
 
-  // Switching the same thread to another provider invalidates the old provider's cache.
-  const switched = cache.resolveThreadSelection({
+  // Switching the same thread to another provider invalidates the old provider's cache
+  // and defers provider fallback until model hydration completes or grace elapses.
+  const switchedPending = cache.resolveThreadSelection({
     threadId: "thr_pi_1",
     providerId: "codex",
     model: null,
@@ -79,14 +80,151 @@ test("keeps a thread's cached model when composer selection momentarily clears m
     fallbackGraceElapsed: false,
     now: 50_000,
   });
-  assert.equal(switched.model, null);
+  assert.equal(switchedPending.model, null);
+  assert.equal(switchedPending.allowProviderFallback, false);
+
+  const switchedSettled = cache.resolveThreadSelection({
+    threadId: "thr_pi_1",
+    providerId: "codex",
+    model: null,
+    reasoningLevel: null,
+    hasThreadComposer: true,
+    fallbackGraceElapsed: true,
+    now: 51_500,
+  });
+  assert.equal(switchedSettled.allowProviderFallback, true);
   assert.equal(
     resolveMascot(
-      { providerId: "codex", model: switched.model },
+      { providerId: "codex", model: switchedSettled.model },
       [],
-      { fallbackToAina: switched.allowAinaFallback },
+      {
+        fallbackToAina: switchedSettled.allowAinaFallback,
+        allowProviderFallback: switchedSettled.allowProviderFallback,
+      },
     )?.id,
     "gpt",
+  );
+});
+
+test("covers Cursor SDK, Copilot, and Antigravity generically without provider-specific hardcoding", () => {
+  const cache = createSelectionCache();
+
+  // Cursor SDK new-thread send preserves selected Claude model immediately.
+  cache.rememberNewThreadSelection({
+    providerId: "acp-cursor-sdk",
+    model: "claude-4.5-sonnet",
+    reasoningLevel: "high",
+    now: 100_000,
+  });
+  const cursorNew = cache.resolveThreadSelection({
+    threadId: "thr_cursor_new",
+    providerId: "acp-cursor-sdk",
+    model: null,
+    reasoningLevel: null,
+    hasThreadComposer: false,
+    fallbackGraceElapsed: false,
+    threadCreatedAt: 100_200,
+    now: 100_300,
+  });
+  assert.equal(cursorNew.model, "claude-4.5-sonnet");
+  assert.equal(
+    resolveMascot(
+      { providerId: "acp-cursor-sdk", model: cursorNew.model },
+      [],
+      {
+        fallbackToAina: cursorNew.allowAinaFallback,
+        allowProviderFallback: cursorNew.allowProviderFallback,
+      },
+    )?.id,
+    "claude",
+  );
+
+  // Clicking an older historical Cursor SDK thread within 15s of New Thread
+  // must NOT borrow the New Thread's model even while the handoff cache is fresh.
+  const oldCursorThread = cache.resolveThreadSelection({
+    threadId: "thr_cursor_old",
+    providerId: "acp-cursor-sdk",
+    model: null,
+    reasoningLevel: null,
+    hasThreadComposer: true,
+    fallbackGraceElapsed: false,
+    threadCreatedAt: 1_000,
+    now: 100_500,
+  });
+  assert.equal(oldCursorThread.model, null);
+  assert.equal(oldCursorThread.allowAinaFallback, false);
+  assert.equal(oldCursorThread.allowProviderFallback, false);
+
+  // Cold-opening an Antigravity (acp-agy) thread running Claude must NOT flash
+  // Gemini via PROVIDER_MATCHERS before its composer hydrates the live model.
+  const agyHydrating = cache.resolveThreadSelection({
+    threadId: "thr_agy_claude",
+    providerId: "acp-agy",
+    model: null,
+    reasoningLevel: null,
+    hasThreadComposer: true,
+    fallbackGraceElapsed: false,
+    threadCreatedAt: 1_000,
+    now: 200_000,
+  });
+  assert.equal(agyHydrating.allowProviderFallback, false);
+  assert.equal(
+    resolveMascot(
+      { providerId: "acp-agy", model: agyHydrating.model },
+      [],
+      {
+        fallbackToAina: agyHydrating.allowAinaFallback,
+        allowProviderFallback: agyHydrating.allowProviderFallback,
+      },
+    ),
+    null,
+  );
+
+  // Once the real model arrives, Claude resolves immediately.
+  const agyHydrated = cache.resolveThreadSelection({
+    threadId: "thr_agy_claude",
+    providerId: "acp-agy",
+    model: "claude-sonnet-4-5",
+    reasoningLevel: null,
+    hasThreadComposer: true,
+    fallbackGraceElapsed: false,
+    threadCreatedAt: 1_000,
+    now: 200_120,
+  });
+  assert.equal(
+    resolveMascot(
+      { providerId: "acp-agy", model: agyHydrated.model },
+      [],
+      {
+        fallbackToAina: agyHydrated.allowAinaFallback,
+        allowProviderFallback: agyHydrated.allowProviderFallback,
+      },
+    )?.id,
+    "claude",
+  );
+
+  // Archived threads have no composer and immediately fall back cleanly.
+  const archivedAgy = cache.resolveThreadSelection({
+    threadId: "thr_agy_archived",
+    providerId: "acp-agy",
+    model: null,
+    reasoningLevel: null,
+    hasThreadComposer: false,
+    fallbackGraceElapsed: false,
+    isArchived: true,
+    now: 200_000,
+  });
+  assert.equal(archivedAgy.allowProviderFallback, true);
+  assert.equal(
+    resolveMascot(
+      { providerId: "acp-agy", model: archivedAgy.model },
+      [],
+      {
+        fallbackToAina: archivedAgy.allowAinaFallback,
+        allowProviderFallback: archivedAgy.allowProviderFallback,
+      },
+    )?.id,
+    "gemini",
   );
 });
 

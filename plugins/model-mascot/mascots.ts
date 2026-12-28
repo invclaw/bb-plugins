@@ -333,14 +333,15 @@ function matchRegexes(
 
 export interface ResolveMascotOptions {
   readonly fallbackToAina?: boolean;
+  readonly allowProviderFallback?: boolean;
 }
 
 /**
  * Resolve which mascot corresponds to a selected or active model/provider.
  * Priority:
- *   1. User custom rules against model, then provider metadata
+ *   1. User custom rules against model, then provider metadata (when provider fallback is allowed)
  *   2. Built-in model name keywords (important for multi-model providers like Antigravity/Cursor/Pi)
- *   3. Built-in provider id / displayName / family fallback
+ *   3. Built-in provider id / displayName / family fallback (when provider fallback is allowed)
  *   4. Original Aina mascot fallback when enabled and a model/provider is present
  */
 export function resolveMascot(
@@ -348,6 +349,7 @@ export function resolveMascot(
   customRules: readonly CustomMappingRule[] = [],
   options: ResolveMascotOptions = {},
 ): MascotDefinition | null {
+  const allowProviderFallback = options.allowProviderFallback !== false;
   const modelCandidates = [input.model ?? ""].filter(Boolean);
   const providerCandidates = [
     input.providerId ?? "",
@@ -357,7 +359,9 @@ export function resolveMascot(
 
   if (customRules.length > 0) {
     const customHit = matchCustom(
-      [...modelCandidates, ...providerCandidates],
+      allowProviderFallback
+        ? [...modelCandidates, ...providerCandidates]
+        : modelCandidates,
       customRules,
     );
     if (customHit) return MASCOT_BY_ID[customHit];
@@ -366,8 +370,10 @@ export function resolveMascot(
   const modelHit = matchRegexes(modelCandidates, MODEL_MATCHERS);
   if (modelHit) return MASCOT_BY_ID[modelHit];
 
-  const providerHit = matchRegexes(providerCandidates, PROVIDER_MATCHERS);
-  if (providerHit) return MASCOT_BY_ID[providerHit];
+  if (allowProviderFallback) {
+    const providerHit = matchRegexes(providerCandidates, PROVIDER_MATCHERS);
+    if (providerHit) return MASCOT_BY_ID[providerHit];
+  }
 
   if (
     options.fallbackToAina &&
