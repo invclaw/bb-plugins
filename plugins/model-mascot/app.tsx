@@ -1,3 +1,4 @@
+import { modelLabel } from "./model-label.js";
 import {
   useEffect,
   useLayoutEffect,
@@ -568,7 +569,7 @@ function NewThreadMascotHero(_props: PluginHomepageSectionProps) {
 
   if (!settings.showOnNewThread || !mascot) return null;
 
-  const modelLabel = selection?.model?.trim() || null;
+  const label = modelLabel(selection?.model, selection?.reasoningLevel);
   const moverStyle: CSSProperties = {
     transform: isPerched ? `translateY(${perchOffsetY}px)` : "translateY(0px)",
   };
@@ -609,12 +610,9 @@ function NewThreadMascotHero(_props: PluginHomepageSectionProps) {
             isPerched ? "opacity-0" : "opacity-100"
           }`}
         >
-          <span className="font-medium text-foreground/85">
-            {mascot.displayName}
+          <span className="max-w-64 truncate font-medium text-foreground/85">
+            {label ?? mascot.displayName}
           </span>
-          {modelLabel ? (
-            <span className="max-w-64 truncate opacity-75">· {modelLabel}</span>
-          ) : null}
         </div>
       </div>
     </div>
@@ -647,7 +645,13 @@ function useThreadMascotData(
     thread?.runtimeStatus,
     threadComposer?.isRunning ?? false,
   );
-  return { mascot, model, providerName, visualState, threadTitle: thread?.title ?? null };
+  return {
+    mascot,
+    label: modelLabel(model, threadComposer?.selection?.reasoningLevel),
+    providerName,
+    visualState,
+    threadTitle: thread?.title ?? null,
+  };
 }
 
 interface MascotThreadHeaderTitleProps {
@@ -668,7 +672,7 @@ function ThreadMascotHeaderPill({
 }: MascotThreadHeaderTitleProps) {
   const settings = useMascotSettings();
   const pluginId = experimental_usePluginId();
-  const { mascot, model, visualState, threadTitle: sidebarTitle } =
+  const { mascot, label, visualState, threadTitle: sidebarTitle } =
     useThreadMascotData(
       threadId,
       settings.customRules,
@@ -700,10 +704,10 @@ function ThreadMascotHeaderPill({
     : isError
       ? "error"
       : "idle";
+  const title = label ?? mascot.displayName;
   const tooltip = [
-    mascot.displayName,
-    model,
-    resolvedTitle && resolvedTitle !== mascot.displayName ? resolvedTitle : null,
+    title,
+    resolvedTitle && resolvedTitle !== title ? resolvedTitle : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -754,7 +758,7 @@ function ThreadMascotHeaderPill({
               className="h-1.5 w-1.5 shrink-0 rounded-full bg-destructive"
             />
           ) : null}
-          <span className="max-w-[9rem] truncate">{mascot.displayName}</span>
+          <span className="mm-model-name truncate">{title}</span>
         </span>
       </>
     );
@@ -765,7 +769,7 @@ function ThreadMascotHeaderPill({
           type="button"
           onClick={onToggleSecondaryPanel}
           aria-expanded={isSecondaryPanelOpen}
-          aria-label={`${mascot.displayName}${isSecondaryPanelOpen ? " (close details)" : " (open details)"}`}
+          aria-label={`${title}${isSecondaryPanelOpen ? " (close details)" : " (open details)"}`}
           title={tooltip}
           className="mm-floating-mascot focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
@@ -795,7 +799,7 @@ function ThreadMascotHeaderPill({
         />
       </span>
       <span className="min-w-0 truncate text-sm font-medium text-foreground">
-        {mascot.displayName}
+        {title}
       </span>
       {isRunning ? (
         <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground">
@@ -824,7 +828,7 @@ function ThreadMascotHeaderPill({
         type="button"
         onClick={onToggleSecondaryPanel}
         aria-expanded={isSecondaryPanelOpen}
-        aria-label={`${mascot.displayName}${isSecondaryPanelOpen ? " (close details)" : " (open details)"}`}
+        aria-label={`${title}${isSecondaryPanelOpen ? " (close details)" : " (open details)"}`}
         title={tooltip}
         className="mm-header-pill inline-flex min-w-0 max-w-full items-center gap-2 rounded-full text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
@@ -891,7 +895,7 @@ function ThreadMascotCardSection({
 }: ExperimentalThreadContextCardProps) {
   const settings = useMascotSettings();
   const pluginId = experimental_usePluginId();
-  const { mascot, model, providerName, visualState } = useThreadMascotData(
+  const { mascot, label, providerName, visualState } = useThreadMascotData(
     threadId,
     settings.customRules,
     settings.useAinaFallback,
@@ -903,7 +907,7 @@ function ThreadMascotCardSection({
     <MascotInfoSectionBody
       mascot={mascot}
       pluginId={pluginId}
-      detailText={model || providerName || mascot.subtitle}
+      detailText={label || providerName || mascot.subtitle}
       visualState={visualState}
       settings={settings}
     />
@@ -915,7 +919,7 @@ function ThreadMascotInfoDrawerSection({
 }: ExperimentalThreadContextCardProps) {
   const settings = useMascotSettings();
   const pluginId = experimental_usePluginId();
-  const { mascot, model, providerName, visualState } = useThreadMascotData(
+  const { mascot, label, providerName, visualState } = useThreadMascotData(
     threadId,
     settings.customRules,
     settings.useAinaFallback,
@@ -929,7 +933,7 @@ function ThreadMascotInfoDrawerSection({
     <MascotInfoSectionBody
       mascot={mascot}
       pluginId={pluginId}
-      detailText={model || providerName || mascot.subtitle}
+      detailText={label || providerName || mascot.subtitle}
       visualState={visualState}
       settings={settings}
     />

@@ -418,6 +418,10 @@
   pointer-events: none;
 }
 
+.mm-model-name {
+  max-width: min(60vw, 17rem);
+}
+
 .mm-floating-label {
   position: relative;
   z-index: 2;
