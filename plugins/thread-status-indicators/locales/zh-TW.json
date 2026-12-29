@@ -1,0 +1,14 @@
+{
+  "manifest": {
+    "name": "會話狀態指示器",
+    "description": "在側欄會話列上顯示「執行中且未讀」信封旋轉環與「折疊子會話執行中」狀態圖示。"
+  },
+  "settings": {
+    "showUnreadWorking": {
+      "label": "執行中的會話存在未讀回覆時顯示信封旋轉環"
+    },
+    "showChildWorking": {
+      "label": "折疊父會話僅子會話執行中時顯示子會話狀態圖示"
+    }
+  }
+}

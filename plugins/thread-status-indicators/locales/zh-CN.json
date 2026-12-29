@@ -1,0 +1,14 @@
+{
+  "manifest": {
+    "name": "会话状态指示器",
+    "description": "在侧栏会话行上显示“运行中且未读”信封旋转环与“折叠子会话运行中”状态图标。"
+  },
+  "settings": {
+    "showUnreadWorking": {
+      "label": "运行中的会话存在未读回复时显示信封旋转环"
+    },
+    "showChildWorking": {
+      "label": "折叠父会话仅子会话运行中时显示子会话状态图标"
+    }
+  }
+}

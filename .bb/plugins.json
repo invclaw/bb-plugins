@@ -30,6 +30,10 @@
     {
       "name": "model-mascot",
       "source": "./plugins/model-mascot"
+    },
+    {
+      "name": "thread-status-indicators",
+      "source": "./plugins/thread-status-indicators"
     }
   ]
 }
