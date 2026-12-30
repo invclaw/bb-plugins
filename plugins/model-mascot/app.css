@@ -345,18 +345,9 @@
   flex-shrink: 0;
   overflow: hidden;
   background: transparent;
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    #000 0%,
-    #000 76%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    #000 0%,
-    #000 76%,
-    transparent 100%
-  );
+  --mm-chibi-mask: linear-gradient(#000 76%, transparent);
+  -webkit-mask-image: var(--mm-chibi-mask);
+  mask-image: var(--mm-chibi-mask);
 }
 
 .mm-floating-chibi-compact {
@@ -534,14 +525,19 @@
   scale: 0.88;
 }
 
-/* Align GPT eyes at 31% of the portrait width. Fast idle has more
-   lightning above the eyes than the working and error poses. */
-.mm-portrait[data-mascot="gpt"]:not([data-awakened]) .mm-floating-chibi-img {
+/* Use the full portrait width and align the eyes by pose. Fade the
+   outer lightning at the crop boundary, above the horns. */
+.mm-portrait[data-mascot="gpt"] .mm-floating-chibi-img {
+  width: 100%;
   margin-top: -6%;
 }
 
-.mm-portrait[data-mascot="gpt"][data-awakened][data-pose="idle"] .mm-floating-chibi-img {
-  width: 85%;
+.mm-portrait[data-mascot="gpt"][data-awakened] .mm-floating-chibi {
+  --mm-chibi-mask: linear-gradient(transparent, #000 12%, #000 76%, transparent);
+}
+
+.mm-portrait[data-mascot="gpt"][data-awakened]:not([data-pose="idle"]) .mm-floating-chibi-img {
+  margin-top: -2%;
 }
 
 /* The halo sits behind the head without moving the portrait. */
