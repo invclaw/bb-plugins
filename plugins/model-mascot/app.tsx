@@ -217,34 +217,12 @@ function mascotAssetUrl(
   pluginId: string,
   mascot: MascotDefinition,
   state: MascotState = "idle",
+  useWorkingSheet = false,
 ): string {
-  return `/api/v1/plugins/${encodeURIComponent(pluginId)}/http/assets/${mascotAssetFile(mascot.assetId, state)}`;
-}
-
-function mascotWorkingSheetUrl(
-  pluginId: string,
-  mascot: MascotDefinition,
-): string {
-  return `/api/v1/plugins/${encodeURIComponent(pluginId)}/http/assets/${mascotWorkingSheetFile(mascot.assetId)}`;
-}
-
-function WorkingSpriteSheet({
-  mascot,
-  pluginId,
-  className,
-}: {
-  mascot: MascotDefinition;
-  pluginId: string;
-  className: string;
-}) {
-  return (
-    <img
-      src={mascotWorkingSheetUrl(pluginId, mascot)}
-      alt={mascot.displayName}
-      draggable={false}
-      className={`object-contain ${className}`}
-    />
-  );
+  const file = useWorkingSheet
+    ? mascotWorkingSheetFile(mascot.assetId)
+    : mascotAssetFile(mascot.assetId, state);
+  return `/api/v1/plugins/${encodeURIComponent(pluginId)}/http/assets/${file}`;
 }
 
 type ThreadVisualState = "idle" | "running" | "error";
@@ -414,17 +392,6 @@ function MascotFigure({
         ? "mm-sprite-error"
         : "";
 
-  useEffect(() => {
-    for (const state of ["working", "error"] as const) {
-      const pre = new Image();
-      pre.src = mascotAssetUrl(pluginId, mascot, state);
-    }
-    if (mascot.workingSpriteFrames && mascot.workingSpriteFrames > 1) {
-      const sheetPre = new Image();
-      sheetPre.src = mascotWorkingSheetUrl(pluginId, mascot);
-    }
-  }, [pluginId, mascot]);
-
   const stageStyle = {
     "--mm-accent": mascot.accentColor,
   } as CSSProperties;
@@ -441,20 +408,12 @@ function MascotFigure({
     >
       <DepthArt effect={effect} pluginId={pluginId} animate={animate} />
       {isRunning && animate ? <span aria-hidden="true" className="mm-aura" /> : null}
-      {useWorkingSheet ? (
-        <WorkingSpriteSheet
-          mascot={mascot}
-          pluginId={pluginId}
-          className={`mm-sprite ${sizeClass}`}
-        />
-      ) : (
-        <img
-          src={mascotAssetUrl(pluginId, mascot, mascotState)}
-          alt={mascot.displayName}
-          draggable={false}
-          className={`mm-sprite object-contain ${sizeClass} ${motionClass}`}
-        />
-      )}
+      <img
+        src={mascotAssetUrl(pluginId, mascot, mascotState, useWorkingSheet)}
+        alt={mascot.displayName}
+        draggable={false}
+        className={`mm-sprite object-contain ${sizeClass} ${motionClass}`}
+      />
       {isRunning && animate && !useWorkingSheet && !compactIndicators ? (
         <>
           <span aria-hidden="true" className="mm-bubble">
@@ -540,6 +499,7 @@ function NewThreadMascotHero(_props: PluginHomepageSectionProps) {
     providerId: newThreadProviderId,
     model: newThreadLiveModel,
     reasoningLevel: selection?.reasoningLevel,
+    serviceTier: selection?.serviceTier,
     fallbackGraceElapsed:
       newThreadProviderId !== null &&
       graceElapsedForProviderId === newThreadProviderId,
@@ -547,22 +507,23 @@ function NewThreadMascotHero(_props: PluginHomepageSectionProps) {
 
   useEffect(() => {
     if (!selection?.providerId || !selection?.model) return;
-    mascotSelectionCache.rememberNewThreadSelection({
+    const snapshot = {
       providerId: selection.providerId,
       model: selection.model,
       reasoningLevel: selection.reasoningLevel,
-    });
-    return () => {
-      mascotSelectionCache.rememberNewThreadSelection({
-        providerId: selection.providerId,
-        model: selection.model,
-        reasoningLevel: selection.reasoningLevel,
-      });
+      serviceTier: selection.serviceTier,
     };
-  }, [selection?.providerId, selection?.model, selection?.reasoningLevel]);
+    mascotSelectionCache.rememberNewThreadSelection(snapshot);
+    return () => mascotSelectionCache.rememberNewThreadSelection(snapshot);
+  }, [
+    selection?.providerId,
+    selection?.model,
+    selection?.reasoningLevel,
+    selection?.serviceTier,
+  ]);
 
   const { mascot } = useResolvedMascot({
-    serviceTier: selection?.serviceTier,
+    serviceTier: effectiveSelection.serviceTier,
     model: effectiveSelection.model,
     providerId: newThreadProviderId,
     customRules: settings.customRules,
@@ -610,13 +571,6 @@ function NewThreadMascotHero(_props: PluginHomepageSectionProps) {
     settings.perchEasterEggChance,
     settings.showOnNewThread,
   ]);
-
-  // Preload sitting & idle sprites when a sitting-capable mascot is active.
-  useEffect(() => {
-    if (!mascot?.hasSittingSprite) return;
-    const pre = new Image();
-    pre.src = mascotAssetUrl(pluginId, mascot, "sitting");
-  }, [pluginId, mascot]);
 
   // The moment the user starts typing, hop smoothly back up to center stage.
   useEffect(() => {
@@ -704,7 +658,6 @@ function NewThreadMascotHero(_props: PluginHomepageSectionProps) {
             animate={settings.animateWhenRunning}
           />
           <img
-            key={`${mascot.id}-${isPerched ? "sitting" : "idle"}`}
             src={mascotAssetUrl(pluginId, mascot, isPerched ? "sitting" : "idle")}
             alt={mascot.displayName}
             draggable={false}
@@ -744,6 +697,7 @@ function useThreadMascotData(
   );
   const liveModel = threadComposer?.selection?.model ?? null;
   const liveReasoning = threadComposer?.selection?.reasoningLevel ?? null;
+  const liveTier = threadComposer?.selection?.serviceTier;
   const composerProviderId = threadComposer?.selection?.providerId ?? null;
   const providerId = composerProviderId ?? thread?.providerId ?? null;
   const hasThreadComposer = Boolean(threadComposer);
@@ -771,6 +725,7 @@ function useThreadMascotData(
       providerId,
       model: liveModel,
       reasoningLevel: liveReasoning,
+      serviceTier: liveTier,
     });
     if (
       composerProviderId &&
@@ -781,6 +736,7 @@ function useThreadMascotData(
         providerId: composerProviderId,
         model: liveModel,
         reasoningLevel: liveReasoning,
+        serviceTier: liveTier,
       });
     }
   }, [
@@ -790,6 +746,7 @@ function useThreadMascotData(
     thread?.providerId,
     liveModel,
     liveReasoning,
+    liveTier,
   ]);
 
   const effectiveSelection = mascotSelectionCache.resolveThreadSelection({
@@ -797,6 +754,7 @@ function useThreadMascotData(
     providerId,
     model: liveModel,
     reasoningLevel: liveReasoning,
+    serviceTier: liveTier,
     hasThreadComposer,
     fallbackGraceElapsed: graceElapsedForThreadId === threadId,
     threadCreatedAt: thread?.createdAt ?? null,
@@ -804,7 +762,7 @@ function useThreadMascotData(
   });
 
   const { mascot, providerName } = useResolvedMascot({
-    serviceTier: threadComposer?.selection?.serviceTier,
+    serviceTier: effectiveSelection.serviceTier,
     model: effectiveSelection.model,
     providerId,
     customRules,
@@ -857,6 +815,9 @@ function ThreadMascotHeaderPill({
       settings.useAinaFallback,
     );
 
+  // The browser keeps painting the previous portrait while the next WebP loads.
+  // Keep its eye line until the new pose is visible.
+  const [loadedPose, setLoadedPose] = useState<MascotState>();
   const resolvedTitle = propTitle || sidebarTitle || "";
 
   if (!settings.showInThreadHeader || !mascot) {
@@ -904,7 +865,7 @@ function ThreadMascotHeaderPill({
         <span
           className="mm-portrait"
           data-mascot={mascot.id}
-          data-pose={spriteState}
+          data-pose={loadedPose ?? spriteState}
           data-awakened={mascot.assetId !== mascot.id || undefined}
         >
           <DepthArt
@@ -919,20 +880,13 @@ function ThreadMascotHeaderPill({
             {isRunning && settings.animateWhenRunning ? (
               <span aria-hidden="true" className="mm-floating-chibi-aura" />
             ) : null}
-            {useWorkingSheet ? (
-              <WorkingSpriteSheet
-                mascot={mascot}
-                pluginId={pluginId}
-                className="mm-floating-chibi-img"
-              />
-            ) : (
-              <img
-                src={mascotAssetUrl(pluginId, mascot, spriteState)}
-                alt={mascot.displayName}
-                draggable={false}
-                className={`mm-floating-chibi-img ${isRunning && settings.animateWhenRunning ? "mm-sprite-running" : isError && settings.animateWhenRunning ? "mm-sprite-error" : ""}`}
-              />
-            )}
+            <img
+              src={mascotAssetUrl(pluginId, mascot, spriteState, useWorkingSheet)}
+              onLoad={() => setLoadedPose(spriteState)}
+              alt={mascot.displayName}
+              draggable={false}
+              className={`mm-floating-chibi-img object-contain ${isRunning && settings.animateWhenRunning && !useWorkingSheet ? "mm-sprite-running" : isError && settings.animateWhenRunning ? "mm-sprite-error" : ""}`}
+            />
           </span>
         </span>
         <span className="mm-floating-label" style={avatarStyle}>
@@ -1262,23 +1216,19 @@ function MascotSettingsPreview(_props: PluginSettingsSectionProps) {
             key={mascot.id}
             className="flex flex-col items-center rounded-lg border border-border bg-card p-3 text-center"
           >
-            {previewState === "working" &&
-            settings.animateWhenRunning &&
-            mascot.workingSpriteFrames &&
-            mascot.workingSpriteFrames > 1 ? (
-              <WorkingSpriteSheet
-                mascot={mascot}
-                pluginId={pluginId}
-                className="mm-sprite h-24 w-24"
-              />
-            ) : (
-              <img
-                src={mascotAssetUrl(pluginId, mascot, previewState)}
-                alt={`${mascot.displayName} (${t(previewState)})`}
-                draggable={false}
-                className="mm-sprite h-24 w-24 object-contain"
-              />
-            )}
+            <img
+              src={mascotAssetUrl(
+                pluginId,
+                mascot,
+                previewState,
+                previewState === "working" &&
+                  settings.animateWhenRunning &&
+                  (mascot.workingSpriteFrames ?? 0) > 1,
+              )}
+              alt={`${mascot.displayName} (${t(previewState)})`}
+              draggable={false}
+              className="mm-sprite h-24 w-24 object-contain"
+            />
             <div className="mt-1.5 text-xs font-medium text-foreground">
               {mascot.displayName}
             </div>

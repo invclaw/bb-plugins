@@ -314,3 +314,38 @@ test("expires stale new-thread handoff selections after TTL", () => {
   assert.equal(expired.model, null);
   assert.equal(expired.allowAinaFallback, false);
 });
+
+test("keeps Fast through handoff and composer gaps without leaking to another selection", () => {
+  const cache = createSelectionCache();
+  const draft = { providerId: "codex", now: 1000 };
+  cache.rememberNewThreadSelection({ ...draft, model: "gpt-5", serviceTier: "fast" });
+  const pending = {
+    ...draft,
+    threadId: "thr_fast",
+    hasThreadComposer: false,
+    fallbackGraceElapsed: false,
+  };
+  assert.equal(cache.resolveNewThreadSelection(draft).serviceTier, "fast");
+  assert.equal(cache.resolveThreadSelection(pending).serviceTier, "fast");
+  assert.equal(
+    cache.resolveThreadSelection({
+      ...pending,
+      now: 1001 + NEW_THREAD_HANDOFF_TTL_MS,
+    }).serviceTier,
+    undefined,
+  );
+
+  cache.rememberThreadSelection({ ...pending, model: "gpt-5", serviceTier: "ultrafast" });
+  assert.equal(cache.resolveThreadSelection(pending).serviceTier, "ultrafast");
+  assert.equal(
+    cache.resolveThreadSelection({ ...pending, serviceTier: "default" }).serviceTier,
+    "default",
+  );
+  assert.equal(cache.resolveThreadSelection({ ...pending, model: "gpt-4" }).serviceTier, undefined);
+  assert.equal(
+    cache.resolveThreadSelection({ ...pending, providerId: "pi" }).serviceTier,
+    undefined,
+  );
+  cache.rememberThreadSelection({ ...pending, model: "gpt-5", serviceTier: "default" });
+  assert.equal(cache.resolveThreadSelection(pending).serviceTier, "default");
+});

@@ -6,17 +6,20 @@ export interface CachedSelection {
   readonly providerId: string | null;
   readonly model: string;
   readonly reasoningLevel: string | null;
+  readonly serviceTier: string | undefined;
 }
 
 interface NewThreadCachedSelection {
   readonly model: string;
   readonly reasoningLevel: string | null;
+  readonly serviceTier: string | undefined;
   readonly updatedAt: number;
 }
 
 export interface ResolvedSelection {
   readonly model: string | null;
   readonly reasoningLevel: string | null;
+  readonly serviceTier: string | undefined;
   readonly allowProviderFallback: boolean;
   readonly allowAinaFallback: boolean;
 }
@@ -27,10 +30,7 @@ function cleanNonEmpty(value: string | null | undefined): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
-function isFreshThreadForHandoff(
-  threadCreatedAt: number | null | undefined,
-  now: number,
-): boolean {
+function isFreshThreadForHandoff(threadCreatedAt: number | null | undefined, now: number): boolean {
   if (threadCreatedAt == null || !Number.isFinite(threadCreatedAt)) {
     return true;
   }
@@ -46,6 +46,7 @@ export function createSelectionCache() {
     readonly providerId?: string | null;
     readonly model?: string | null;
     readonly reasoningLevel?: string | null;
+    readonly serviceTier?: string;
   }): void {
     const model = cleanNonEmpty(args.model);
     if (!model) return;
@@ -54,7 +55,12 @@ export function createSelectionCache() {
     if (byThreadId.has(args.threadId)) {
       byThreadId.delete(args.threadId);
     }
-    byThreadId.set(args.threadId, { providerId, model, reasoningLevel });
+    byThreadId.set(args.threadId, {
+      providerId,
+      model,
+      reasoningLevel,
+      serviceTier: args.serviceTier,
+    });
     if (byThreadId.size > MAX_CACHED_THREADS) {
       const oldestKey = byThreadId.keys().next().value;
       if (oldestKey !== undefined) byThreadId.delete(oldestKey);
@@ -65,6 +71,7 @@ export function createSelectionCache() {
     readonly providerId?: string | null;
     readonly model?: string | null;
     readonly reasoningLevel?: string | null;
+    readonly serviceTier?: string;
     readonly now?: number;
   }): void {
     const providerId = cleanNonEmpty(args.providerId);
@@ -73,6 +80,7 @@ export function createSelectionCache() {
     newThreadByProvider.set(providerId, {
       model,
       reasoningLevel: cleanNonEmpty(args.reasoningLevel),
+      serviceTier: args.serviceTier,
       updatedAt: args.now ?? Date.now(),
     });
   }
@@ -81,6 +89,7 @@ export function createSelectionCache() {
     readonly providerId?: string | null;
     readonly model?: string | null;
     readonly reasoningLevel?: string | null;
+    readonly serviceTier?: string;
     readonly fallbackGraceElapsed?: boolean;
     readonly now?: number;
   }): ResolvedSelection {
@@ -90,6 +99,7 @@ export function createSelectionCache() {
       return {
         model: liveModel,
         reasoningLevel: liveReasoning,
+        serviceTier: args.serviceTier,
         allowProviderFallback: true,
         allowAinaFallback: true,
       };
@@ -102,6 +112,7 @@ export function createSelectionCache() {
         return {
           model: cached.model,
           reasoningLevel: liveReasoning ?? cached.reasoningLevel,
+          serviceTier: args.serviceTier ?? cached.serviceTier,
           allowProviderFallback: true,
           allowAinaFallback: true,
         };
@@ -111,6 +122,7 @@ export function createSelectionCache() {
     return {
       model: null,
       reasoningLevel: liveReasoning,
+      serviceTier: args.serviceTier,
       allowProviderFallback: allowFallback,
       allowAinaFallback: allowFallback,
     };
@@ -121,6 +133,7 @@ export function createSelectionCache() {
     readonly providerId?: string | null;
     readonly model?: string | null;
     readonly reasoningLevel?: string | null;
+    readonly serviceTier?: string;
     readonly hasThreadComposer: boolean;
     readonly fallbackGraceElapsed: boolean;
     readonly threadCreatedAt?: number | null;
@@ -133,6 +146,7 @@ export function createSelectionCache() {
       return {
         model: liveModel,
         reasoningLevel: liveReasoning,
+        serviceTier: args.serviceTier,
         allowProviderFallback: true,
         allowAinaFallback: true,
       };
@@ -142,13 +156,12 @@ export function createSelectionCache() {
     const threadCached = byThreadId.get(args.threadId);
     if (
       threadCached &&
-      (!providerId ||
-        !threadCached.providerId ||
-        threadCached.providerId === providerId)
+      (!providerId || !threadCached.providerId || threadCached.providerId === providerId)
     ) {
       return {
         model: threadCached.model,
         reasoningLevel: liveReasoning ?? threadCached.reasoningLevel,
+        serviceTier: args.serviceTier ?? threadCached.serviceTier,
         allowProviderFallback: true,
         allowAinaFallback: true,
       };
@@ -165,17 +178,18 @@ export function createSelectionCache() {
         return {
           model: handoff.model,
           reasoningLevel: liveReasoning ?? handoff.reasoningLevel,
+          serviceTier: args.serviceTier ?? handoff.serviceTier,
           allowProviderFallback: true,
           allowAinaFallback: true,
         };
       }
     }
 
-    const allowFallback =
-      Boolean(args.isArchived) || Boolean(args.fallbackGraceElapsed);
+    const allowFallback = Boolean(args.isArchived) || Boolean(args.fallbackGraceElapsed);
     return {
       model: null,
       reasoningLevel: liveReasoning,
+      serviceTier: args.serviceTier,
       allowProviderFallback: allowFallback,
       allowAinaFallback: allowFallback,
     };
