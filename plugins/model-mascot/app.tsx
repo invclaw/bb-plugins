@@ -899,6 +899,8 @@ function ThreadMascotHeaderPill({
       <>
         <span
           className="mm-portrait"
+          data-mascot={mascot.id}
+          data-pose={spriteState}
           data-awakened={mascot.assetId !== mascot.id || undefined}
         >
           <DepthArt

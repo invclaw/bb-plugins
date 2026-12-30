@@ -534,22 +534,21 @@
   scale: 0.88;
 }
 
+/* Align GPT eyes at 31% of the portrait width. Fast idle has more
+   lightning above the eyes than the working and error poses. */
+.mm-portrait[data-mascot="gpt"]:not([data-awakened]) .mm-floating-chibi-img {
+  margin-top: -6%;
+}
+
+.mm-portrait[data-mascot="gpt"][data-awakened][data-pose="idle"] .mm-floating-chibi-img {
+  width: 85%;
+}
+
+/* The halo sits behind the head without moving the portrait. */
 .mm-portrait .mm-persistent {
-  --mm-ring: 74%;
+  --mm-ring: 62%;
   -webkit-mask-image: linear-gradient(black 68%, transparent 92%);
   mask-image: linear-gradient(black 68%, transparent 92%);
-}
-
-.mm-portrait[data-awakened] .mm-persistent {
-  --mm-ring: 89%;
-}
-
-.mm-persistent + .mm-floating-chibi .mm-floating-chibi-img {
-  margin-top: 0;
-}
-
-.mm-portrait[data-awakened] .mm-persistent + .mm-floating-chibi .mm-floating-chibi-img {
-  margin-top: 10%;
 }
 
 @keyframes mm-drift {
