@@ -7,6 +7,7 @@ import {
   MASCOT_CATALOG,
   MASCOT_STATES,
   mascotAssetFile,
+  mascotForTier,
   mascotWorkingSheetFile,
   parseBbReduceMotionChoice,
   parseCustomMappings,
@@ -110,17 +111,17 @@ test("reports clear validation errors for invalid custom mappings", () => {
 test("catalog declares 9 distinct webp assets, accent colors, and all 4 state files exist", () => {
   assert.equal(MASCOT_CATALOG.length, 9);
   const assetsDir = join(dirname(fileURLToPath(import.meta.url)), "assets");
-  const files = new Set(MASCOT_CATALOG.map((item) => item.assetFile));
+  const files = new Set(MASCOT_CATALOG.map((item) => item.assetId));
   assert.equal(files.size, 9);
   for (const item of MASCOT_CATALOG) {
     assert.match(item.accentColor, /^#[0-9A-Fa-f]{6}$/, item.id);
     assert.equal(item.hasSittingSprite, true, `${item.id} hasSittingSprite`);
     for (const state of MASCOT_STATES) {
-      const file = mascotAssetFile(item.id, state);
+      const file = mascotAssetFile(item.assetId, state);
       assert.equal(existsSync(join(assetsDir, file)), true, `missing ${file}`);
     }
     assert.equal(item.workingSpriteFrames, 4, `${item.id} workingSpriteFrames`);
-    const sheet = mascotWorkingSheetFile(item.id);
+    const sheet = mascotWorkingSheetFile(item.assetId);
     assert.equal(existsSync(join(assetsDir, sheet)), true, `missing ${sheet}`);
   }
   assert.equal(mascotAssetFile("gemini", "idle"), "gemini.webp");
@@ -212,4 +213,28 @@ test("prioritizes OS reduced-motion and BB thread-list Reduce Motion contract", 
     }),
     false,
   );
+});
+
+test("Fast and Ultrafast select complete artwork without changing mascot identity", () => {
+  for (const id of ["gpt", "claude"] as const) {
+    const base = resolveMascot({ model: id });
+    for (const tier of ["fast", "ultrafast"]) {
+      const active = mascotForTier(base, tier);
+      assert.equal(active?.id, id);
+      assert.equal(active?.assetId, `${id}-fast`);
+      const files = [
+        ...MASCOT_STATES.map((state) => mascotAssetFile(active.assetId, state)),
+        mascotWorkingSheetFile(active.assetId),
+      ];
+      for (const file of files) {
+        assert.ok(existsSync(join(import.meta.dirname, "assets", file)), file);
+      }
+    }
+    for (const tier of [undefined, "default", "flex"]) {
+      assert.equal(mascotForTier(base, tier)?.assetId, id);
+    }
+  }
+  const grok = resolveMascot({ model: "grok-4.7-build-fast" });
+  assert.equal(mascotForTier(grok, "fast")?.assetId, "grok");
+  assert.equal(mascotForTier(null, "fast"), null);
 });

@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
 import { z } from "zod";
 import {
+  FAST_MASCOTS,
   MASCOT_CATALOG,
   MASCOT_SIZES,
   MASCOT_STATES,
@@ -104,15 +105,15 @@ export default function plugin(bb: BbPluginApi) {
     return bytes;
   };
 
-  for (const mascot of MASCOT_CATALOG) {
+  for (const mascot of [...MASCOT_CATALOG, ...FAST_MASCOTS]) {
     for (const state of MASCOT_STATES) {
-      const requestedFile = mascotAssetFile(mascot.id, state);
+      const requestedFile = mascotAssetFile(mascot.assetId, state);
       bb.http.route(
         "GET",
         `/assets/${requestedFile}`,
         () => {
           const direct = loadAssetBytes(requestedFile);
-          const bytes = direct ?? loadAssetBytes(mascot.assetFile);
+          const bytes = direct ?? loadAssetBytes(mascotAssetFile(mascot.assetId));
           if (!bytes) {
             return new Response("Mascot asset not found", { status: 404 });
           }
@@ -130,7 +131,7 @@ export default function plugin(bb: BbPluginApi) {
       );
     }
     if (mascot.workingSpriteFrames && mascot.workingSpriteFrames > 1) {
-      const sheetFile = mascotWorkingSheetFile(mascot.id);
+      const sheetFile = mascotWorkingSheetFile(mascot.assetId);
       bb.http.route(
         "GET",
         `/assets/${sheetFile}`,

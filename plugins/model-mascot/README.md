@@ -6,6 +6,14 @@ Display chibi (Q-version) model mascots in BB based on the selected or active mo
 - **In the thread context card** (right-side card beside wide conversations, with live `思考中` / `待命` / `出错` status and gentle running animation)
 - Optional switches in **Settings → Model Mascot** for right thread rail, size (`compact` / `medium` / `large`), running animation, and custom `pattern = mascot` mappings.
 
+## Fast mode
+
+GPT and Claude switch to lightning artwork when the current composer selects
+Fast or Ultrafast (`selection.serviceTier` in the plugin SDK). This follows
+the selected tier, not the model name or measured response speed. Other
+mascots and views without a live tier keep their standard artwork. Reduced
+motion uses a still working pose.
+
 ## Included mascots
 
 `claude`, `gpt`, `gemini`, `deepseek`, `qwen`, `kimi`, `glm`, `grok` (all head-size-normalized 512×512 transparent WebP assets).

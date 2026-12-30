@@ -32,6 +32,7 @@ import {
   MASCOT_SIZES,
   MASCOT_STATES,
   mascotAssetFile,
+  mascotForTier,
   mascotWorkingSheetFile,
   parseBbReduceMotionChoice,
   parseCustomMappings,
@@ -214,14 +215,14 @@ function mascotAssetUrl(
   mascot: MascotDefinition,
   state: MascotState = "idle",
 ): string {
-  return `/api/v1/plugins/${encodeURIComponent(pluginId)}/http/assets/${mascotAssetFile(mascot.id, state)}`;
+  return `/api/v1/plugins/${encodeURIComponent(pluginId)}/http/assets/${mascotAssetFile(mascot.assetId, state)}`;
 }
 
 function mascotWorkingSheetUrl(
   pluginId: string,
   mascot: MascotDefinition,
 ): string {
-  return `/api/v1/plugins/${encodeURIComponent(pluginId)}/http/assets/${mascotWorkingSheetFile(mascot.id)}`;
+  return `/api/v1/plugins/${encodeURIComponent(pluginId)}/http/assets/${mascotWorkingSheetFile(mascot.assetId)}`;
 }
 
 function WorkingSpriteSheet({
@@ -267,6 +268,7 @@ function resolveThreadVisualState(
 }
 
 function useResolvedMascot(args: {
+  serviceTier: string | undefined;
   model?: string | null;
   providerId?: string | null;
   customRules: readonly CustomMappingRule[];
@@ -306,7 +308,7 @@ function useResolvedMascot(args: {
     ],
   );
   return {
-    mascot,
+    mascot: mascotForTier(mascot, args.serviceTier),
     providerName: provider?.displayName ?? args.providerId ?? null,
   };
 }
@@ -523,6 +525,7 @@ function NewThreadMascotHero(_props: PluginHomepageSectionProps) {
   }, [selection?.providerId, selection?.model, selection?.reasoningLevel]);
 
   const { mascot } = useResolvedMascot({
+    serviceTier: selection?.serviceTier,
     model: effectiveSelection.model,
     providerId: newThreadProviderId,
     customRules: settings.customRules,
@@ -753,6 +756,7 @@ function useThreadMascotData(
   });
 
   const { mascot, providerName } = useResolvedMascot({
+    serviceTier: threadComposer?.selection?.serviceTier,
     model: effectiveSelection.model,
     providerId,
     customRules,

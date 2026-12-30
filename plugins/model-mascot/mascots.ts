@@ -12,12 +12,15 @@ export const MASCOT_IDS = [
 
 export type MascotId = (typeof MASCOT_IDS)[number];
 
+const FAST_IDS = ["gpt", "claude"] as const;
+type AssetId = MascotId | `${(typeof FAST_IDS)[number]}-fast`;
+
 export interface MascotDefinition {
   readonly id: MascotId;
   readonly displayName: string;
   readonly subtitle: string;
   readonly accentColor: string;
-  readonly assetFile: `${MascotId}.webp`;
+  readonly assetId: AssetId;
   readonly hasSittingSprite?: boolean;
   readonly workingSpriteFrames?: number;
   readonly defaultKeywords: readonly string[];
@@ -29,7 +32,7 @@ export const MASCOT_CATALOG: readonly MascotDefinition[] = [
     displayName: "Claude",
     subtitle: "Anthropic",
     accentColor: "#D97742",
-    assetFile: "claude.webp",
+    assetId: "claude",
     hasSittingSprite: true,
     workingSpriteFrames: 4,
     defaultKeywords: ["claude", "anthropic", "sonnet", "opus", "haiku"],
@@ -39,7 +42,7 @@ export const MASCOT_CATALOG: readonly MascotDefinition[] = [
     displayName: "ChatGPT",
     subtitle: "OpenAI",
     accentColor: "#8AA4C8",
-    assetFile: "gpt.webp",
+    assetId: "gpt",
     hasSittingSprite: true,
     workingSpriteFrames: 4,
     defaultKeywords: ["gpt", "chatgpt", "openai", "codex", "o1", "o3", "o4"],
@@ -49,7 +52,7 @@ export const MASCOT_CATALOG: readonly MascotDefinition[] = [
     displayName: "Gemini",
     subtitle: "Google",
     accentColor: "#8B5CF6",
-    assetFile: "gemini.webp",
+    assetId: "gemini",
     hasSittingSprite: true,
     workingSpriteFrames: 4,
     defaultKeywords: [
@@ -70,7 +73,7 @@ export const MASCOT_CATALOG: readonly MascotDefinition[] = [
     displayName: "DeepSeek",
     subtitle: "DeepSeek",
     accentColor: "#3B82F6",
-    assetFile: "deepseek.webp",
+    assetId: "deepseek",
     hasSittingSprite: true,
     workingSpriteFrames: 4,
     defaultKeywords: ["deepseek", "acp-dsh", "dsh"],
@@ -80,7 +83,7 @@ export const MASCOT_CATALOG: readonly MascotDefinition[] = [
     displayName: "Qwen",
     subtitle: "Alibaba Cloud",
     accentColor: "#7C6AF2",
-    assetFile: "qwen.webp",
+    assetId: "qwen",
     hasSittingSprite: true,
     workingSpriteFrames: 4,
     defaultKeywords: ["qwen", "qwq", "tongyi"],
@@ -90,7 +93,7 @@ export const MASCOT_CATALOG: readonly MascotDefinition[] = [
     displayName: "Kimi",
     subtitle: "Moonshot AI",
     accentColor: "#4F6BED",
-    assetFile: "kimi.webp",
+    assetId: "kimi",
     hasSittingSprite: true,
     workingSpriteFrames: 4,
     defaultKeywords: ["kimi", "moonshot"],
@@ -100,7 +103,7 @@ export const MASCOT_CATALOG: readonly MascotDefinition[] = [
     displayName: "Z.ai",
     subtitle: "GLM",
     accentColor: "#64748B",
-    assetFile: "glm.webp",
+    assetId: "glm",
     hasSittingSprite: true,
     workingSpriteFrames: 4,
     defaultKeywords: ["glm", "zhipu", "chatglm", "z.ai", "zai"],
@@ -110,7 +113,7 @@ export const MASCOT_CATALOG: readonly MascotDefinition[] = [
     displayName: "Grok",
     subtitle: "xAI",
     accentColor: "#DC2626",
-    assetFile: "grok.webp",
+    assetId: "grok",
     hasSittingSprite: true,
     workingSpriteFrames: 4,
     defaultKeywords: ["grok", "xai", "acp-grok"],
@@ -120,7 +123,7 @@ export const MASCOT_CATALOG: readonly MascotDefinition[] = [
     displayName: "Aina",
     subtitle: "Aina Original",
     accentColor: "#6D7CFF",
-    assetFile: "aina.webp",
+    assetId: "aina",
     hasSittingSprite: true,
     workingSpriteFrames: 4,
     defaultKeywords: ["aina"],
@@ -133,17 +136,35 @@ export const MASCOT_BY_ID: Readonly<Record<MascotId, MascotDefinition>> =
     MascotDefinition
   >;
 
+export const FAST_MASCOTS = FAST_IDS.map(
+  (id): MascotDefinition => ({
+    ...MASCOT_BY_ID[id],
+    assetId: `${id}-fast`,
+    workingSpriteFrames: 2,
+  }),
+);
+
+export function mascotForTier(
+  mascot: MascotDefinition | null,
+  serviceTier: string | undefined,
+): MascotDefinition | null {
+  if (!mascot || (serviceTier !== "fast" && serviceTier !== "ultrafast")) {
+    return mascot;
+  }
+  return FAST_MASCOTS.find((variant) => variant.id === mascot.id) ?? mascot;
+}
+
 export const MASCOT_SIZES = ["compact", "medium", "large"] as const;
 export type MascotSize = (typeof MASCOT_SIZES)[number];
 
 export const MASCOT_STATES = ["idle", "working", "error", "sitting"] as const;
 export type MascotState = (typeof MASCOT_STATES)[number];
 
-export function mascotAssetFile(id: MascotId, state: MascotState = "idle"): string {
+export function mascotAssetFile(id: AssetId, state: MascotState = "idle"): string {
   return state === "idle" ? `${id}.webp` : `${id}-${state}.webp`;
 }
 
-export function mascotWorkingSheetFile(id: MascotId): string {
+export function mascotWorkingSheetFile(id: AssetId): string {
   return `${id}-working-anim.webp`;
 }
 
