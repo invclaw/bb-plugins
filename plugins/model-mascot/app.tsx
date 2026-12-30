@@ -853,6 +853,7 @@ function ThreadMascotHeaderPill({
     const museContent = (
       <>
         <span
+          data-awakened={mascot.assetId !== mascot.id || undefined}
           className={`mm-floating-chibi mm-floating-chibi-${settings.mascotSize} ${isRunning && settings.animateWhenRunning ? "mm-floating-chibi-running" : ""} ${isError ? "mm-floating-chibi-error" : ""}`}
           style={avatarStyle}
         >

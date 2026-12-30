@@ -391,6 +391,14 @@
   }
 }
 
+/* Lightning reaches the top edge. Keep it inside the header crop and
+   leave room for the working pose above the model label. */
+.mm-floating-chibi[data-awakened] .mm-floating-chibi-img {
+  margin-top: 0;
+  width: 94%;
+  height: auto;
+}
+
 .mm-floating-chibi-aura {
   position: absolute;
   inset: 10% 18% 4% 18%;
