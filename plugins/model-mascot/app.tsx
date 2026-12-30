@@ -28,9 +28,11 @@ import {
 } from "@get-bb/plugin-sdk/app";
 import {
   BB_THREAD_LIST_REDUCE_MOTION_KEYS,
+  DEPTH_ART,
   MASCOT_CATALOG,
   MASCOT_SIZES,
   MASCOT_STATES,
+  depthEffect,
   mascotAssetFile,
   mascotForTier,
   mascotWorkingSheetFile,
@@ -40,6 +42,7 @@ import {
   resolveShouldAnimateMascot,
   shouldTriggerPerchEasterEgg,
   type CustomMappingRule,
+  type DepthEffect,
   type MascotDefinition,
   type MascotSize,
   type MascotState,
@@ -350,8 +353,32 @@ function SparkleGlyph({ className }: { className: string }) {
   );
 }
 
+function DepthArt({
+  effect,
+  pluginId,
+  animate,
+}: {
+  effect: DepthEffect;
+  pluginId: string;
+  animate: boolean;
+}) {
+  if (!effect) return null;
+  const src = `/api/v1/plugins/${encodeURIComponent(pluginId)}/http/assets/${DEPTH_ART[effect]}`;
+  return (
+    <span
+      aria-hidden="true"
+      className={`mm-depth mm-${effect}`}
+      data-motion={animate}
+    >
+      <img src={src} alt="" draggable={false} />
+      {effect === "ultra" && <img src={src} alt="" draggable={false} />}
+    </span>
+  );
+}
+
 function MascotFigure({
   mascot,
+  effect,
   pluginId,
   sizeClass,
   visualState,
@@ -359,6 +386,7 @@ function MascotFigure({
   compactIndicators = false,
 }: {
   mascot: MascotDefinition;
+  effect: DepthEffect;
   pluginId: string;
   sizeClass: string;
   visualState: ThreadVisualState;
@@ -402,7 +430,14 @@ function MascotFigure({
   } as CSSProperties;
 
   return (
-    <div key={mascot.id} className="mm-enter mm-stage" style={stageStyle}>
+    <div
+      key={mascot.id}
+      className="mm-enter mm-stage"
+      style={stageStyle}
+      data-awakened={mascot.assetId !== mascot.id || undefined}
+      data-compact={compactIndicators || undefined}
+    >
+      <DepthArt effect={effect} pluginId={pluginId} animate={animate} />
       {isRunning && animate ? <span aria-hidden="true" className="mm-aura" /> : null}
       {useWorkingSheet ? (
         <WorkingSpriteSheet
@@ -654,7 +689,16 @@ function NewThreadMascotHero(_props: PluginHomepageSectionProps) {
         style={moverStyle}
         className={`mm-hero-mover flex flex-col items-center ${isHoppingUp ? "mm-hero-mover-hopping" : ""}`}
       >
-        <div ref={spriteWrapRef} className="mm-enter mm-stage">
+        <div
+          ref={spriteWrapRef}
+          className="mm-enter mm-stage"
+          data-awakened={mascot.assetId !== mascot.id || undefined}
+        >
+          <DepthArt
+            effect={depthEffect(mascot, effectiveSelection.reasoningLevel)}
+            pluginId={pluginId}
+            animate={settings.animateWhenRunning}
+          />
           <img
             key={`${mascot.id}-${isPerched ? "sitting" : "idle"}`}
             src={mascotAssetUrl(pluginId, mascot, isPerched ? "sitting" : "idle")}
@@ -770,6 +814,7 @@ function useThreadMascotData(
   );
   return {
     mascot,
+    effect: depthEffect(mascot, effectiveSelection.reasoningLevel),
     label: modelLabel(
       effectiveSelection.model,
       effectiveSelection.reasoningLevel,
@@ -801,7 +846,7 @@ function ThreadMascotHeaderPill({
   const t = useT();
   const settings = useMascotSettings();
   const pluginId = experimental_usePluginId();
-  const { mascot, label, visualState, threadTitle: sidebarTitle } =
+  const { mascot, effect, label, visualState, threadTitle: sidebarTitle } =
     useThreadMascotData(
       threadId,
       settings.customRules,
@@ -853,27 +898,36 @@ function ThreadMascotHeaderPill({
     const museContent = (
       <>
         <span
+          className="mm-portrait"
           data-awakened={mascot.assetId !== mascot.id || undefined}
-          className={`mm-floating-chibi mm-floating-chibi-${settings.mascotSize} ${isRunning && settings.animateWhenRunning ? "mm-floating-chibi-running" : ""} ${isError ? "mm-floating-chibi-error" : ""}`}
-          style={avatarStyle}
         >
-          {isRunning && settings.animateWhenRunning ? (
-            <span aria-hidden="true" className="mm-floating-chibi-aura" />
-          ) : null}
-          {useWorkingSheet ? (
-            <WorkingSpriteSheet
-              mascot={mascot}
-              pluginId={pluginId}
-              className="mm-floating-chibi-img"
-            />
-          ) : (
-            <img
-              src={mascotAssetUrl(pluginId, mascot, spriteState)}
-              alt={mascot.displayName}
-              draggable={false}
-              className={`mm-floating-chibi-img ${isRunning && settings.animateWhenRunning ? "mm-sprite-running" : isError && settings.animateWhenRunning ? "mm-sprite-error" : ""}`}
-            />
-          )}
+          <DepthArt
+            effect={effect}
+            pluginId={pluginId}
+            animate={settings.animateWhenRunning}
+          />
+          <span
+            className={`mm-floating-chibi mm-floating-chibi-${settings.mascotSize} ${isRunning && settings.animateWhenRunning ? "mm-floating-chibi-running" : ""} ${isError ? "mm-floating-chibi-error" : ""}`}
+            style={avatarStyle}
+          >
+            {isRunning && settings.animateWhenRunning ? (
+              <span aria-hidden="true" className="mm-floating-chibi-aura" />
+            ) : null}
+            {useWorkingSheet ? (
+              <WorkingSpriteSheet
+                mascot={mascot}
+                pluginId={pluginId}
+                className="mm-floating-chibi-img"
+              />
+            ) : (
+              <img
+                src={mascotAssetUrl(pluginId, mascot, spriteState)}
+                alt={mascot.displayName}
+                draggable={false}
+                className={`mm-floating-chibi-img ${isRunning && settings.animateWhenRunning ? "mm-sprite-running" : isError && settings.animateWhenRunning ? "mm-sprite-error" : ""}`}
+              />
+            )}
+          </span>
         </span>
         <span className="mm-floating-label" style={avatarStyle}>
           {isRunning ? (
@@ -979,12 +1033,14 @@ function ThreadMascotHeaderPill({
 
 function MascotInfoSectionBody({
   mascot,
+  effect,
   pluginId,
   detailText,
   visualState,
   settings,
 }: {
   mascot: MascotDefinition;
+  effect: DepthEffect;
   pluginId: string;
   detailText: string;
   visualState: ThreadVisualState;
@@ -1003,6 +1059,7 @@ function MascotInfoSectionBody({
     >
       <div className="flex flex-col items-center px-2 pb-1.5 pt-1">
         <MascotFigure
+          effect={effect}
           mascot={mascot}
           pluginId={pluginId}
           sizeClass={CARD_SIZE_CLASS[settings.mascotSize]}
@@ -1025,7 +1082,7 @@ function ThreadMascotCardSection({
 }: ExperimentalThreadContextCardProps) {
   const settings = useMascotSettings();
   const pluginId = experimental_usePluginId();
-  const { mascot, label, providerName, visualState } = useThreadMascotData(
+  const { mascot, effect, label, providerName, visualState } = useThreadMascotData(
     threadId,
     settings.customRules,
     settings.useAinaFallback,
@@ -1035,6 +1092,7 @@ function ThreadMascotCardSection({
 
   return (
     <MascotInfoSectionBody
+      effect={effect}
       mascot={mascot}
       pluginId={pluginId}
       detailText={label || providerName || mascot.subtitle}
@@ -1049,7 +1107,7 @@ function ThreadMascotInfoDrawerSection({
 }: ExperimentalThreadContextCardProps) {
   const settings = useMascotSettings();
   const pluginId = experimental_usePluginId();
-  const { mascot, label, providerName, visualState } = useThreadMascotData(
+  const { mascot, effect, label, providerName, visualState } = useThreadMascotData(
     threadId,
     settings.customRules,
     settings.useAinaFallback,
@@ -1061,6 +1119,7 @@ function ThreadMascotInfoDrawerSection({
 
   return (
     <MascotInfoSectionBody
+      effect={effect}
       mascot={mascot}
       pluginId={pluginId}
       detailText={label || providerName || mascot.subtitle}
@@ -1077,7 +1136,7 @@ function ThreadMascotRailItem({
   const t = useT();
   const settings = useMascotSettings();
   const pluginId = experimental_usePluginId();
-  const { mascot, label, visualState } = useThreadMascotData(
+  const { mascot, effect, label, visualState } = useThreadMascotData(
     threadId,
     settings.customRules,
     settings.useAinaFallback,
@@ -1091,6 +1150,7 @@ function ThreadMascotRailItem({
       title={`${label ?? mascot.displayName}${visualState === "running" ? " · " + t("working") : ""}`}
     >
       <MascotFigure
+        effect={effect}
         mascot={mascot}
         pluginId={pluginId}
         sizeClass={RAIL_SIZE_CLASS[settings.mascotSize]}

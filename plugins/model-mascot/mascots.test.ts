@@ -4,8 +4,10 @@ import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import {
+  DEPTH_ART,
   MASCOT_CATALOG,
   MASCOT_STATES,
+  depthEffect,
   mascotAssetFile,
   mascotForTier,
   mascotWorkingSheetFile,
@@ -237,4 +239,20 @@ test("Fast and Ultrafast select complete artwork without changing mascot identit
   const grok = resolveMascot({ model: "grok-4.7-build-fast" });
   assert.equal(mascotForTier(grok, "fast")?.assetId, "grok");
   assert.equal(mascotForTier(null, "fast"), null);
+});
+
+test("GPT depth art follows the selected level independently of speed", () => {
+  for (const tier of [undefined, "default", "fast", "ultrafast"]) {
+    const mascot = mascotForTier(resolveMascot({ model: "gpt-6.3-astra" }), tier);
+    for (const level of ["ultra", "persistent"] as const) {
+      const effect = depthEffect(mascot, level);
+      assert.equal(effect, level);
+      assert.ok(existsSync(join(import.meta.dirname, "assets", DEPTH_ART[effect])));
+    }
+    for (const level of ["high", "ultracode", "max", null]) {
+      assert.equal(depthEffect(mascot, level), null);
+    }
+  }
+  assert.equal(depthEffect(resolveMascot({ model: "claude-opus" }), "ultra"), null);
+  assert.equal(depthEffect(null, "persistent"), null);
 });

@@ -154,6 +154,21 @@ export function mascotForTier(
   return FAST_MASCOTS.find((variant) => variant.id === mascot.id) ?? mascot;
 }
 
+export const DEPTH_ART = {
+  ultra: "gpt-companion.webp",
+  persistent: "gpt-halo.webp",
+} as const;
+
+export type DepthEffect = keyof typeof DEPTH_ART | null;
+
+export function depthEffect(
+  mascot: MascotDefinition | null,
+  level: string | null,
+): DepthEffect {
+  if (mascot?.id !== "gpt") return null;
+  return level === "ultra" || level === "persistent" ? level : null;
+}
+
 export const MASCOT_SIZES = ["compact", "medium", "large"] as const;
 export type MascotSize = (typeof MASCOT_SIZES)[number];
 

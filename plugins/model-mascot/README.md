@@ -14,6 +14,16 @@ the selected tier, not the model name or measured response speed. Other
 mascots and views without a live tier keep their standard artwork. Reduced
 motion uses a still working pose.
 
+## GPT reasoning effects
+
+The GPT mascot shows two companion dragons for Ultra and a gold halo for
+Persistent. These follow the same reasoning level as the model label
+(`selection.reasoningLevel` in the plugin SDK), independently of Fast.
+The dragons indicate the selected mode, not a count of active agents.
+The effects appear in the new-thread view, floating header, info sections
+and rail. The small circular bar avatar keeps the level in its text label.
+Disabling animation or requesting reduced motion keeps the effects still.
+
 ## Included mascots
 
 `claude`, `gpt`, `gemini`, `deepseek`, `qwen`, `kimi`, `glm`, `grok` (all head-size-normalized 512×512 transparent WebP assets).

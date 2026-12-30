@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
 import { z } from "zod";
 import {
+  DEPTH_ART,
   FAST_MASCOTS,
   MASCOT_CATALOG,
   MASCOT_SIZES,
@@ -105,51 +106,37 @@ export default function plugin(bb: BbPluginApi) {
     return bytes;
   };
 
+  function registerAsset(file: string, fallback?: string) {
+    bb.http.route(
+      "GET",
+      `/assets/${file}`,
+      () => {
+        const direct = loadAssetBytes(file);
+        const bytes = direct ?? (fallback && loadAssetBytes(fallback));
+        if (!bytes) {
+          return new Response("Mascot asset not found", { status: 404 });
+        }
+        return new Response(new Uint8Array(bytes), {
+          headers: {
+            "content-type": "image/webp",
+            "cache-control": direct ? "public, max-age=86400" : "no-cache",
+          },
+        });
+      },
+      { auth: "local" },
+    );
+  }
+
+  for (const file of Object.values(DEPTH_ART)) registerAsset(file);
   for (const mascot of [...MASCOT_CATALOG, ...FAST_MASCOTS]) {
     for (const state of MASCOT_STATES) {
-      const requestedFile = mascotAssetFile(mascot.assetId, state);
-      bb.http.route(
-        "GET",
-        `/assets/${requestedFile}`,
-        () => {
-          const direct = loadAssetBytes(requestedFile);
-          const bytes = direct ?? loadAssetBytes(mascotAssetFile(mascot.assetId));
-          if (!bytes) {
-            return new Response("Mascot asset not found", { status: 404 });
-          }
-          return new Response(new Uint8Array(bytes), {
-            status: 200,
-            headers: {
-              "content-type": "image/webp",
-              "cache-control": direct
-                ? "public, max-age=86400"
-                : "no-cache",
-            },
-          });
-        },
-        { auth: "local" },
+      registerAsset(
+        mascotAssetFile(mascot.assetId, state),
+        mascotAssetFile(mascot.assetId),
       );
     }
     if (mascot.workingSpriteFrames && mascot.workingSpriteFrames > 1) {
-      const sheetFile = mascotWorkingSheetFile(mascot.assetId);
-      bb.http.route(
-        "GET",
-        `/assets/${sheetFile}`,
-        () => {
-          const bytes = loadAssetBytes(sheetFile);
-          if (!bytes) {
-            return new Response("Mascot sprite sheet not found", { status: 404 });
-          }
-          return new Response(new Uint8Array(bytes), {
-            status: 200,
-            headers: {
-              "content-type": "image/webp",
-              "cache-control": "public, max-age=86400",
-            },
-          });
-        },
-        { auth: "local" },
-      );
+      registerAsset(mascotWorkingSheetFile(mascot.assetId));
     }
   }
 }

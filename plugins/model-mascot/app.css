@@ -393,7 +393,7 @@
 
 /* Lightning reaches the top edge. Keep it inside the header crop and
    leave room for the working pose above the model label. */
-.mm-floating-chibi[data-awakened] .mm-floating-chibi-img {
+.mm-portrait[data-awakened] .mm-floating-chibi-img {
   margin-top: 0;
   width: 94%;
   height: auto;
@@ -456,6 +456,124 @@
   }
 }
 
+/* Keep companions outside the portrait mask, but fade the halo at the shoulders. */
+.mm-portrait {
+  position: relative;
+  display: flex;
+}
+
+.mm-depth {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.mm-depth img {
+  position: absolute;
+  height: auto;
+}
+
+.mm-ultra {
+  z-index: 2;
+  --mm-pet-width: 38%;
+  --mm-pet-edge: -21%;
+}
+
+.mm-ultra img {
+  width: var(--mm-pet-width);
+  top: 39%;
+  left: var(--mm-pet-edge);
+  filter: drop-shadow(0 3px 3px #43107d44);
+}
+
+.mm-ultra img + img {
+  left: auto;
+  right: var(--mm-pet-edge);
+  transform: scaleX(-1);
+}
+
+.mm-portrait .mm-ultra {
+  --mm-pet-width: 34%;
+  --mm-pet-edge: -16%;
+}
+
+.mm-portrait .mm-ultra img {
+  top: 30%;
+}
+
+.mm-stage[data-compact] .mm-ultra {
+  --mm-pet-edge: 0%;
+}
+
+.mm-stage[data-compact] .mm-ultra ~ .mm-sprite {
+  scale: 0.7;
+  transform-origin: center;
+}
+
+.mm-persistent {
+  --mm-ring: 81%;
+  overflow: hidden;
+}
+
+[data-awakened] > .mm-persistent {
+  --mm-ring: 93%;
+}
+
+.mm-persistent img {
+  width: var(--mm-ring);
+  left: calc((100% - var(--mm-ring)) / 2);
+  top: 1%;
+}
+
+.mm-persistent ~ .mm-sprite {
+  scale: 0.94;
+}
+
+[data-awakened] > .mm-persistent ~ .mm-sprite {
+  scale: 0.88;
+}
+
+.mm-portrait .mm-persistent {
+  --mm-ring: 74%;
+  -webkit-mask-image: linear-gradient(black 68%, transparent 92%);
+  mask-image: linear-gradient(black 68%, transparent 92%);
+}
+
+.mm-portrait[data-awakened] .mm-persistent {
+  --mm-ring: 89%;
+}
+
+.mm-persistent + .mm-floating-chibi .mm-floating-chibi-img {
+  margin-top: 0;
+}
+
+.mm-portrait[data-awakened] .mm-persistent + .mm-floating-chibi .mm-floating-chibi-img {
+  margin-top: 10%;
+}
+
+@keyframes mm-drift {
+  50% { translate: 0 -10%; }
+}
+
+@keyframes mm-turn {
+  to { rotate: 1turn; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mm-ultra[data-motion="true"] img {
+    animation: mm-drift 3s ease-in-out infinite;
+  }
+
+  .mm-ultra[data-motion="true"] img + img {
+    animation-delay: -1.5s;
+  }
+
+  .mm-persistent[data-motion="true"] img {
+    animation: mm-turn 36s linear infinite;
+  }
+}
+
 /* Follow platform hidden-document and inert pause contract (matches activity-motion.css) */
 :root[data-bb-document-hidden] :is(
   .mm-sprite-idle,
@@ -464,7 +582,8 @@
   .mm-sprite-sitting,
   .mm-bubble,
   .mm-bubble-dot,
-  .mm-sparkle
+  .mm-sparkle,
+  .mm-depth img
 ),
 [inert] :is(
   .mm-sprite-idle,
@@ -473,7 +592,8 @@
   .mm-sprite-sitting,
   .mm-bubble,
   .mm-bubble-dot,
-  .mm-sparkle
+  .mm-sparkle,
+  .mm-depth img
 ) {
   animation-play-state: paused;
 }
