@@ -349,3 +349,40 @@ test("keeps Fast through handoff and composer gaps without leaking to another se
   cache.rememberThreadSelection({ ...pending, model: "gpt-5", serviceTier: "default" });
   assert.equal(cache.resolveThreadSelection(pending).serviceTier, "default");
 });
+
+test("first send keeps the draft tier while the thread exposes only its model", () => {
+  const cache = createSelectionCache();
+  const selection = { providerId: "codex", model: "gpt-6", now: 50_000 };
+  cache.rememberNewThreadSelection({ ...selection, serviceTier: "fast" });
+  const partial = {
+    ...selection,
+    threadId: "thr_first",
+    threadCreatedAt: selection.now,
+    hasThreadComposer: true,
+    fallbackGraceElapsed: false,
+  };
+  assert.equal(cache.resolveThreadSelection(partial).serviceTier, "fast");
+  cache.rememberThreadSelection(partial);
+  assert.equal(cache.resolveThreadSelection(partial).serviceTier, "fast");
+  assert.equal(
+    cache.resolveThreadSelection({ ...partial, model: null }).serviceTier,
+    "fast",
+  );
+  assert.equal(
+    cache.resolveThreadSelection({ ...partial, model: "other" }).serviceTier,
+    undefined,
+  );
+  assert.equal(
+    cache.resolveThreadSelection({ ...partial, threadCreatedAt: 1 })
+      .serviceTier,
+    undefined,
+  );
+  assert.equal(
+    cache.resolveThreadSelection({ ...partial, serviceTier: "default" })
+      .serviceTier,
+    "default",
+  );
+  cache.rememberThreadSelection({ ...partial, serviceTier: "default" });
+  cache.rememberThreadSelection(partial);
+  assert.equal(cache.resolveThreadSelection(partial).serviceTier, "default");
+});

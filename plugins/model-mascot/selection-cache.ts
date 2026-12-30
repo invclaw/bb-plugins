@@ -30,7 +30,10 @@ function cleanNonEmpty(value: string | null | undefined): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
-function isFreshThreadForHandoff(threadCreatedAt: number | null | undefined, now: number): boolean {
+function isFreshThreadForHandoff(
+  threadCreatedAt: number | null | undefined,
+  now: number,
+): boolean {
   if (threadCreatedAt == null || !Number.isFinite(threadCreatedAt)) {
     return true;
   }
@@ -52,14 +55,19 @@ export function createSelectionCache() {
     if (!model) return;
     const providerId = cleanNonEmpty(args.providerId);
     const reasoningLevel = cleanNonEmpty(args.reasoningLevel);
-    if (byThreadId.has(args.threadId)) {
+    const previous = byThreadId.get(args.threadId);
+    if (previous) {
       byThreadId.delete(args.threadId);
     }
     byThreadId.set(args.threadId, {
       providerId,
       model,
       reasoningLevel,
-      serviceTier: args.serviceTier,
+      serviceTier:
+        args.serviceTier ??
+        (previous?.providerId === providerId && previous.model === model
+          ? previous.serviceTier
+          : undefined),
     });
     if (byThreadId.size > MAX_CACHED_THREADS) {
       const oldestKey = byThreadId.keys().next().value;
@@ -142,50 +150,43 @@ export function createSelectionCache() {
   }): ResolvedSelection {
     const liveModel = cleanNonEmpty(args.model);
     const liveReasoning = cleanNonEmpty(args.reasoningLevel);
-    if (liveModel) {
-      return {
-        model: liveModel,
-        reasoningLevel: liveReasoning,
-        serviceTier: args.serviceTier,
-        allowProviderFallback: true,
-        allowAinaFallback: true,
-      };
-    }
-
     const providerId = cleanNonEmpty(args.providerId);
-    const threadCached = byThreadId.get(args.threadId);
-    if (
-      threadCached &&
-      (!providerId || !threadCached.providerId || threadCached.providerId === providerId)
-    ) {
+    const cached = byThreadId.get(args.threadId);
+    const thread =
+      cached &&
+      (!providerId || !cached.providerId || cached.providerId === providerId)
+        ? cached
+        : undefined;
+    const draft = providerId ? newThreadByProvider.get(providerId) : undefined;
+    const now = args.now ?? Date.now();
+    const handoff =
+      draft &&
+      now - draft.updatedAt <= NEW_THREAD_HANDOFF_TTL_MS &&
+      isFreshThreadForHandoff(args.threadCreatedAt, now)
+        ? draft
+        : undefined;
+
+    // On first send the composer can expose its model before its tier is verified.
+    // Match each fallback to that model and never override an explicit "default".
+    const fallback = thread ?? handoff;
+    const model = liveModel ?? fallback?.model;
+    if (model) {
       return {
-        model: threadCached.model,
-        reasoningLevel: liveReasoning ?? threadCached.reasoningLevel,
-        serviceTier: args.serviceTier ?? threadCached.serviceTier,
+        model,
+        reasoningLevel:
+          liveReasoning ??
+          (liveModel ? null : (fallback?.reasoningLevel ?? null)),
+        serviceTier:
+          args.serviceTier ??
+          (thread?.model === model ? thread.serviceTier : undefined) ??
+          (handoff?.model === model ? handoff.serviceTier : undefined),
         allowProviderFallback: true,
         allowAinaFallback: true,
       };
     }
 
-    if (providerId) {
-      const handoff = newThreadByProvider.get(providerId);
-      const now = args.now ?? Date.now();
-      if (
-        handoff &&
-        now - handoff.updatedAt <= NEW_THREAD_HANDOFF_TTL_MS &&
-        isFreshThreadForHandoff(args.threadCreatedAt, now)
-      ) {
-        return {
-          model: handoff.model,
-          reasoningLevel: liveReasoning ?? handoff.reasoningLevel,
-          serviceTier: args.serviceTier ?? handoff.serviceTier,
-          allowProviderFallback: true,
-          allowAinaFallback: true,
-        };
-      }
-    }
-
-    const allowFallback = Boolean(args.isArchived) || Boolean(args.fallbackGraceElapsed);
+    const allowFallback =
+      Boolean(args.isArchived) || Boolean(args.fallbackGraceElapsed);
     return {
       model: null,
       reasoningLevel: liveReasoning,

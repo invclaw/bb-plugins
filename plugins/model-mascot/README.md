@@ -9,11 +9,12 @@ Display chibi (Q-version) model mascots in BB based on the selected or active mo
 ## Fast mode
 
 GPT and Claude switch to lightning artwork when the current composer selects
-Fast or Ultrafast (`selection.serviceTier` in the plugin SDK). This follows
-the selected tier, not the model name or measured response speed. When the composer temporarily
-disappears, the cached model keeps its tier through the same handoff.
-A new selection takes precedence. Other mascots keep their standard artwork. Reduced
-motion uses a still working pose.
+Fast or Ultrafast (`selection.serviceTier` in the plugin SDK). When the first message opens a
+thread, the composer can report the model before it confirms the tier.
+For the same provider and model, the mascot uses the last known thread
+tier or the recent draft tier until the composer supplies one. Choosing
+the standard tier takes effect immediately. Reduced motion uses a still
+working pose.
 
 ## GPT reasoning effects
 
