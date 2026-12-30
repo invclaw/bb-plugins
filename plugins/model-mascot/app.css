@@ -280,7 +280,6 @@
 }
 
 .mm-sprite-sitting {
-  transform-origin: center 72%;
   animation: mm-sitting-sway 3.4s ease-in-out infinite;
 }
 
@@ -517,12 +516,33 @@
   top: 1%;
 }
 
-.mm-persistent ~ .mm-sprite {
-  scale: 0.94;
+/* Match the baseline of the regular art independently of the depth layer.
+   Sitting sprites pivot on the project bar (31% of the frame hangs below). */
+.mm-stage[data-pose="sitting"] .mm-sprite {
+  transform-origin: center 69%;
 }
 
-[data-awakened] > .mm-persistent ~ .mm-sprite {
-  scale: 0.88;
+.mm-stage[data-art="gpt-fast"][data-pose="sitting"] .mm-sprite {
+  scale: 1.1;
+  translate: -1% 8.5%;
+}
+
+.mm-stage[data-art="claude-fast"][data-pose="sitting"] .mm-sprite {
+  scale: 1.06;
+  translate: -2% 7%;
+}
+
+.mm-stage[data-awakened][data-pose="idle"] .mm-sprite {
+  translate: 0 1.5%;
+}
+
+.mm-stage[data-art="gpt-fast"]:is([data-pose="working"], [data-pose="error"]) .mm-sprite {
+  translate: -1% 4%;
+}
+
+.mm-stage[data-art="claude-fast"]:is([data-pose="working"], [data-pose="error"]) .mm-sprite {
+  scale: 0.93;
+  translate: -1% 0;
 }
 
 /* Use the full portrait width and align the eyes by pose. Fade the

@@ -435,6 +435,8 @@ function MascotFigure({
       className="mm-enter mm-stage"
       style={stageStyle}
       data-awakened={mascot.assetId !== mascot.id || undefined}
+      data-art={mascot.assetId}
+      data-pose={mascotState}
       data-compact={compactIndicators || undefined}
     >
       <DepthArt effect={effect} pluginId={pluginId} animate={animate} />
@@ -691,6 +693,8 @@ function NewThreadMascotHero(_props: PluginHomepageSectionProps) {
       >
         <div
           ref={spriteWrapRef}
+          data-art={mascot.assetId}
+          data-pose={isPerched ? "sitting" : "idle"}
           className="mm-enter mm-stage"
           data-awakened={mascot.assetId !== mascot.id || undefined}
         >
