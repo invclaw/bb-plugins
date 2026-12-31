@@ -33,9 +33,10 @@ import {
   MASCOT_SIZES,
   MASCOT_STATES,
   depthEffect,
-  mascotAssetFile,
+  mascotImageFile,
+  PORTRAIT_STATES,
+  readMascotStyle,
   mascotForTier,
-  mascotWorkingSheetFile,
   parseBbReduceMotionChoice,
   parseCustomMappings,
   resolveMascot,
@@ -45,6 +46,7 @@ import {
   type DepthEffect,
   type MascotDefinition,
   type MascotSize,
+  type MascotStyle,
   type MascotState,
 } from "./mascots.js";
 import {
@@ -60,6 +62,7 @@ interface MascotSettings {
   readonly showInThreadRail: boolean;
   readonly useAinaFallback: boolean;
   readonly animateWhenRunning: boolean;
+  readonly mascotStyle: MascotStyle;
   readonly mascotSize: MascotSize;
   readonly perchEasterEggChance: number;
   readonly customRules: readonly CustomMappingRule[];
@@ -206,6 +209,7 @@ function useMascotSettings(): MascotSettings {
       isCoarsePointer,
       documentHidden,
     }),
+    mascotStyle: readMascotStyle(safeValues.mascotStyle),
     mascotSize: readMascotSize(safeValues.mascotSize),
     perchEasterEggChance: readPercentage(safeValues.perchEasterEggChance, 15),
     customRules: parsed.rules,
@@ -216,12 +220,11 @@ function useMascotSettings(): MascotSettings {
 function mascotAssetUrl(
   pluginId: string,
   mascot: MascotDefinition,
-  state: MascotState = "idle",
-  useWorkingSheet = false,
+  style: MascotStyle,
+  state: MascotState,
+  animate = false,
 ): string {
-  const file = useWorkingSheet
-    ? mascotWorkingSheetFile(mascot.assetId)
-    : mascotAssetFile(mascot.assetId, state);
+  const file = mascotImageFile(mascot, style, state, animate);
   return `/api/v1/plugins/${encodeURIComponent(pluginId)}/http/assets/${file}`;
 }
 
@@ -354,8 +357,19 @@ function DepthArt({
   );
 }
 
+function poseMotionClass(
+  state: MascotState,
+  style: MascotStyle,
+  animate: boolean,
+): string {
+  if (!animate) return "";
+  if (state === "error") return "mm-sprite-error";
+  return state === "working" && style !== "original" ? "mm-sprite-running" : "";
+}
+
 function MascotFigure({
   mascot,
+  style,
   effect,
   pluginId,
   sizeClass,
@@ -366,6 +380,7 @@ function MascotFigure({
   mascot: MascotDefinition;
   effect: DepthEffect;
   pluginId: string;
+  style: MascotStyle;
   sizeClass: string;
   visualState: ThreadVisualState;
   animate: boolean;
@@ -378,20 +393,8 @@ function MascotFigure({
     : isError
       ? "error"
       : "idle";
-  const useWorkingSheet =
-    isRunning &&
-    animate &&
-    Boolean(mascot.workingSpriteFrames && mascot.workingSpriteFrames > 1);
-  const motionClass = !animate
-    ? ""
-    : isRunning
-      ? useWorkingSheet
-        ? ""
-        : "mm-sprite-running"
-      : isError
-        ? "mm-sprite-error"
-        : "";
-
+  const portrait = style !== "original";
+  const motionClass = poseMotionClass(mascotState, style, animate);
   const stageStyle = {
     "--mm-accent": mascot.accentColor,
   } as CSSProperties;
@@ -402,19 +405,20 @@ function MascotFigure({
       className="mm-enter mm-stage"
       style={stageStyle}
       data-awakened={mascot.assetId !== mascot.id || undefined}
-      data-art={mascot.assetId}
+      data-portrait={portrait || undefined}
+      data-art={portrait ? mascot.id : mascot.assetId}
       data-pose={mascotState}
       data-compact={compactIndicators || undefined}
     >
       <DepthArt effect={effect} pluginId={pluginId} animate={animate} />
       {isRunning && animate ? <span aria-hidden="true" className="mm-aura" /> : null}
       <img
-        src={mascotAssetUrl(pluginId, mascot, mascotState, useWorkingSheet)}
+        src={mascotAssetUrl(pluginId, mascot, style, mascotState, animate)}
         alt={mascot.displayName}
         draggable={false}
         className={`mm-sprite object-contain ${sizeClass} ${motionClass}`}
       />
-      {isRunning && animate && !useWorkingSheet && !compactIndicators ? (
+      {isRunning && animate && portrait && !compactIndicators ? (
         <>
           <span aria-hidden="true" className="mm-bubble">
             <span className="mm-bubble-dot" />
@@ -647,7 +651,8 @@ function NewThreadMascotHero(_props: PluginHomepageSectionProps) {
       >
         <div
           ref={spriteWrapRef}
-          data-art={mascot.assetId}
+          data-portrait={settings.mascotStyle !== "original" || undefined}
+          data-art={settings.mascotStyle === "original" ? mascot.assetId : mascot.id}
           data-pose={isPerched ? "sitting" : "idle"}
           className="mm-enter mm-stage"
           data-awakened={mascot.assetId !== mascot.id || undefined}
@@ -658,7 +663,12 @@ function NewThreadMascotHero(_props: PluginHomepageSectionProps) {
             animate={settings.animateWhenRunning}
           />
           <img
-            src={mascotAssetUrl(pluginId, mascot, isPerched ? "sitting" : "idle")}
+            src={mascotAssetUrl(
+              pluginId,
+              mascot,
+              settings.mascotStyle,
+              isPerched ? "sitting" : "idle",
+            )}
             alt={mascot.displayName}
             draggable={false}
             className={`mm-sprite object-contain ${
@@ -856,14 +866,12 @@ function ThreadMascotHeaderPill({
   } as CSSProperties;
 
   if (headerStyle === "floating") {
-    const useWorkingSheet =
-      isRunning &&
-      settings.animateWhenRunning &&
-      Boolean(mascot.workingSpriteFrames && mascot.workingSpriteFrames > 1);
+    const portrait = settings.mascotStyle !== "original";
     const museContent = (
       <>
         <span
           className="mm-portrait"
+          data-portrait={portrait || undefined}
           data-mascot={mascot.id}
           data-pose={loadedPose ?? spriteState}
           data-awakened={mascot.assetId !== mascot.id || undefined}
@@ -881,11 +889,17 @@ function ThreadMascotHeaderPill({
               <span aria-hidden="true" className="mm-floating-chibi-aura" />
             ) : null}
             <img
-              src={mascotAssetUrl(pluginId, mascot, spriteState, useWorkingSheet)}
+              src={mascotAssetUrl(
+                pluginId,
+                mascot,
+                settings.mascotStyle,
+                spriteState,
+                settings.animateWhenRunning,
+              )}
               onLoad={() => setLoadedPose(spriteState)}
               alt={mascot.displayName}
               draggable={false}
-              className={`mm-floating-chibi-img object-contain ${isRunning && settings.animateWhenRunning && !useWorkingSheet ? "mm-sprite-running" : isError && settings.animateWhenRunning ? "mm-sprite-error" : ""}`}
+              className={`mm-floating-chibi-img object-contain ${poseMotionClass(spriteState, settings.mascotStyle, settings.animateWhenRunning)}`}
             />
           </span>
         </span>
@@ -936,10 +950,14 @@ function ThreadMascotHeaderPill({
         style={avatarStyle}
       >
         <img
-          src={mascotAssetUrl(pluginId, mascot, spriteState)}
+          src={mascotAssetUrl(pluginId, mascot, settings.mascotStyle, spriteState)}
           alt={mascot.displayName}
           draggable={false}
-          className="h-full w-full object-cover object-[50%_18%] scale-[1.55]"
+          className={
+            settings.mascotStyle === "original"
+              ? "h-full w-full object-cover object-[50%_18%] scale-[1.55]"
+              : "h-full w-full object-cover scale-125"
+          }
         />
       </span>
       <span className="min-w-0 truncate text-sm font-medium text-foreground">
@@ -1019,6 +1037,7 @@ function MascotInfoSectionBody({
     >
       <div className="flex flex-col items-center px-2 pb-1.5 pt-1">
         <MascotFigure
+          style={settings.mascotStyle}
           effect={effect}
           mascot={mascot}
           pluginId={pluginId}
@@ -1110,6 +1129,7 @@ function ThreadMascotRailItem({
       title={`${label ?? mascot.displayName}${visualState === "running" ? " · " + t("working") : ""}`}
     >
       <MascotFigure
+        style={settings.mascotStyle}
         effect={effect}
         mascot={mascot}
         pluginId={pluginId}
@@ -1127,7 +1147,10 @@ function MascotSettingsPreview(_props: PluginSettingsSectionProps) {
   const settings = useMascotSettings();
   const pluginId = experimental_usePluginId();
   const [probe, setProbe] = useState("");
-  const [previewState, setPreviewState] = useState<MascotState>("idle");
+  const [selectedState, setSelectedState] = useState<MascotState>("idle");
+  const states =
+    settings.mascotStyle === "original" ? MASCOT_STATES : PORTRAIT_STATES;
+  const previewState = states.find((state) => state === selectedState) ?? "idle";
   const matched = useMemo(() => {
     const trimmed = probe.trim();
     if (!trimmed) return null;
@@ -1164,14 +1187,19 @@ function MascotSettingsPreview(_props: PluginSettingsSectionProps) {
             value={probe}
             onChange={(event) => setProbe(event.target.value)}
             placeholder={t("probe")}
-            className="h-8 min-w-64 flex-1 rounded-md border border-border bg-background px-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+            className="mm-probe h-9 min-w-0 flex-1 basis-52 rounded-md border border-border bg-background px-2.5 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
           />
           {probe.trim() ? (
             <div className="flex items-center gap-2 rounded-md border border-border bg-muted/40 px-2.5 py-1 text-xs">
               {matched ? (
                 <>
                   <img
-                    src={mascotAssetUrl(pluginId, matched, previewState)}
+                    src={mascotAssetUrl(
+                      pluginId,
+                      matched,
+                      settings.mascotStyle,
+                      previewState,
+                    )}
                     alt={matched.displayName}
                     className="h-6 w-6 object-contain"
                   />
@@ -1193,11 +1221,12 @@ function MascotSettingsPreview(_props: PluginSettingsSectionProps) {
           {t("preview", { count: MASCOT_CATALOG.length })}
         </span>
         <div className="inline-flex rounded-md border border-border bg-muted/40 p-0.5 text-xs">
-          {MASCOT_STATES.map((stateKey) => (
+          {states.map((stateKey) => (
             <button
               key={stateKey}
               type="button"
-              onClick={() => setPreviewState(stateKey)}
+              aria-pressed={previewState === stateKey}
+              onClick={() => setSelectedState(stateKey)}
               className={`rounded px-2.5 py-1 text-xs transition-colors ${
                 previewState === stateKey
                   ? "bg-background font-medium text-foreground shadow-xs"
@@ -1220,14 +1249,13 @@ function MascotSettingsPreview(_props: PluginSettingsSectionProps) {
               src={mascotAssetUrl(
                 pluginId,
                 mascot,
+                settings.mascotStyle,
                 previewState,
-                previewState === "working" &&
-                  settings.animateWhenRunning &&
-                  (mascot.workingSpriteFrames ?? 0) > 1,
+                settings.animateWhenRunning,
               )}
               alt={`${mascot.displayName} (${t(previewState)})`}
               draggable={false}
-              className="mm-sprite h-24 w-24 object-contain"
+              className={`mm-sprite h-24 w-24 object-contain ${poseMotionClass(previewState, settings.mascotStyle, settings.animateWhenRunning)}`}
             />
             <div className="mt-1.5 text-xs font-medium text-foreground">
               {mascot.displayName}

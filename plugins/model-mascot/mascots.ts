@@ -172,7 +172,15 @@ export function depthEffect(
 export const MASCOT_SIZES = ["compact", "medium", "large"] as const;
 export type MascotSize = (typeof MASCOT_SIZES)[number];
 
-export const MASCOT_STATES = ["idle", "working", "error", "sitting"] as const;
+export const PORTRAIT_STYLES = ["manga", "chibi"] as const;
+export type MascotStyle = "original" | (typeof PORTRAIT_STYLES)[number];
+
+export function readMascotStyle(value: unknown): MascotStyle {
+  return PORTRAIT_STYLES.find((style) => style === value) ?? "original";
+}
+
+export const PORTRAIT_STATES = ["idle", "working", "error"] as const;
+export const MASCOT_STATES = [...PORTRAIT_STATES, "sitting"] as const;
 export type MascotState = (typeof MASCOT_STATES)[number];
 
 export function mascotAssetFile(id: AssetId, state: MascotState = "idle"): string {
@@ -181,6 +189,22 @@ export function mascotAssetFile(id: AssetId, state: MascotState = "idle"): strin
 
 export function mascotWorkingSheetFile(id: AssetId): string {
   return `${id}-working-anim.webp`;
+}
+
+// Portraits peek over the bar using the idle bust. Fast adds a separate bolt.
+export function mascotImageFile(
+  mascot: MascotDefinition,
+  style: MascotStyle,
+  state: MascotState,
+  animate: boolean,
+): string {
+  if (style !== "original") {
+    const pose = state === "sitting" ? "idle" : state;
+    return `${style}-${mascotAssetFile(mascot.id, pose)}`;
+  }
+  return state === "working" && animate && (mascot.workingSpriteFrames ?? 0) > 1
+    ? mascotWorkingSheetFile(mascot.assetId)
+    : mascotAssetFile(mascot.assetId, state);
 }
 
 export const BB_THREAD_LIST_REDUCE_MOTION_KEYS = [

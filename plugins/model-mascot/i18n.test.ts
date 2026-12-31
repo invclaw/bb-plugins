@@ -53,7 +53,7 @@ for (const locale of ["zh-CN", "zh-TW"] as const) {
     );
   });
 
-  test(locale + " translates every registered setting and size option", () => {
+  test(locale + " translates every registered setting and select option", () => {
     const catalog = JSON.parse(
       readFileSync(
         new URL("./locales/" + locale + ".json", import.meta.url),

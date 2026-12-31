@@ -42,7 +42,7 @@
     {
       "id": "model-mascot",
       "displayName": "AI 娘 (Model Mascot)",
-      "description": "Chibi mascots for the selected model on the new-thread screen and in threads.",
+      "description": "Full-body mascots, manga portraits and chibi stickers for the selected model.",
       "icon": {
         "url": "./plugins/model-mascot/assets/icon.svg"
       },

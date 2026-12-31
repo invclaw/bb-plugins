@@ -1,14 +1,18 @@
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import plugin from "./server.js";
 import {
   DEPTH_ART,
   MASCOT_CATALOG,
   MASCOT_STATES,
   depthEffect,
   mascotAssetFile,
+  mascotImageFile,
+  readMascotStyle,
   mascotForTier,
   mascotWorkingSheetFile,
   parseBbReduceMotionChoice,
@@ -255,4 +259,56 @@ test("GPT depth art follows the selected level independently of speed", () => {
   }
   assert.equal(depthEffect(resolveMascot({ model: "claude-opus" }), "ultra"), null);
   assert.equal(depthEffect(null, "persistent"), null);
+});
+
+test("unknown styles keep the original poses and motion preference", () => {
+  const gpt = resolveMascot({ model: "gpt" });
+  assert.ok(gpt);
+  const fast = mascotForTier(gpt, "fast");
+  assert.ok(fast);
+  for (const value of [undefined, null, "unknown", 123, "original"]) {
+    const style = readMascotStyle(value);
+    assert.equal(mascotImageFile(gpt, style, "sitting", true), "gpt-sitting.webp");
+    assert.equal(mascotImageFile(fast, style, "working", true), "gpt-fast-working-anim.webp");
+    assert.equal(mascotImageFile(fast, style, "working", false), "gpt-fast-working.webp");
+  }
+});
+
+test("portrait styles serve distinct artwork for every model and mood without mixing in full-body poses", async () => {
+  const routes = new Map<string, () => Response>();
+  plugin({
+    settings: { define() {} },
+    http: {
+      route(method: string, path: string, handler: () => Response) {
+        if (method === "GET") routes.set(path, handler);
+      },
+    },
+  } as unknown as Parameters<typeof plugin>[0]);
+
+  const images = new Set<string>();
+  for (const style of ["manga", "chibi"] as const) {
+    assert.equal(readMascotStyle(style), style);
+    for (const mascot of MASCOT_CATALOG) {
+      const fast = mascotForTier(mascot, "fast");
+      assert.ok(fast);
+      assert.equal(
+        mascotImageFile(fast, style, "sitting", false),
+        mascotImageFile(mascot, style, "idle", false),
+      );
+      for (const state of ["idle", "working", "error"] as const) {
+        const file = mascotImageFile(mascot, style, state, false);
+        assert.equal(mascotImageFile(fast, style, state, true), file);
+        const get = routes.get("/assets/" + file);
+        assert.ok(get, file);
+        const response = get();
+        assert.equal(response.status, 200, file);
+        assert.equal(response.headers.get("content-type"), "image/webp");
+        const bytes = Buffer.from(await response.arrayBuffer());
+        assert.equal(bytes.toString("ascii", 8, 12), "WEBP", file);
+        const digest = createHash("sha256").update(bytes).digest("hex");
+        assert.ok(!images.has(digest), "duplicate artwork: " + file);
+        images.add(digest);
+      }
+    }
+  }
 });

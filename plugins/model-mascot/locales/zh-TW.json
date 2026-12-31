@@ -4,6 +4,14 @@
     "description": "依所選模型在新對話頁面和對話中顯示 AI 娘。"
   },
   "settings": {
+    "mascotStyle": {
+      "label": "畫風",
+      "optionLabels": {
+        "original": "原版全身",
+        "manga": "漫畫半身",
+        "chibi": "Q 版貼紙"
+      }
+    },
     "showOnNewThread": {
       "label": "在新對話頁面顯示"
     },
@@ -31,7 +39,7 @@
       }
     },
     "perchEasterEggChance": {
-      "label": "坐在頂端列上的機率（%）"
+      "label": "在頂欄坐下或探頭的機率（%）"
     },
     "customMappings": {
       "label": "自訂模型或供應商對應規則"

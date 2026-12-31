@@ -20,26 +20,6 @@
   }
 }
 
-/* Running: unmistakable cheerful chibi bounce + squash-and-stretch + sway */
-@keyframes mm-working-bounce {
-  0%,
-  100% {
-    transform: translateY(0) rotate(0deg) scale(1.03, 0.96);
-  }
-  18% {
-    transform: translateY(-9px) rotate(-3.2deg) scale(0.97, 1.04);
-  }
-  42% {
-    transform: translateY(-1px) rotate(0deg) scale(1.02, 0.97);
-  }
-  65% {
-    transform: translateY(-9px) rotate(3.2deg) scale(0.97, 1.04);
-  }
-  88% {
-    transform: translateY(-1px) rotate(0deg) scale(1.02, 0.98);
-  }
-}
-
 /* Soft radial aura pulsing behind the mascot while working */
 @keyframes mm-aura-pulse {
   0%,
@@ -164,7 +144,7 @@
 
 .mm-sprite-running {
   filter: drop-shadow(0 8px 14px color-mix(in srgb, var(--mm-accent, var(--primary)) 26%, rgba(0, 0, 0, 0.14)));
-  animation: mm-working-bounce 1.2s ease-in-out infinite;
+  animation: mm-breathe 2.2s ease-in-out infinite;
 }
 
 .mm-sprite-error {
@@ -532,7 +512,7 @@
   translate: -2% 7%;
 }
 
-.mm-stage[data-awakened][data-pose="idle"] .mm-sprite {
+.mm-stage:not([data-portrait])[data-awakened][data-pose="idle"] .mm-sprite {
   translate: 0 1.5%;
 }
 
@@ -547,17 +527,49 @@
 
 /* Use the full portrait width and align the eyes by pose. Fade the
    outer lightning at the crop boundary, above the horns. */
-.mm-portrait[data-mascot="gpt"] .mm-floating-chibi-img {
+.mm-portrait:not([data-portrait])[data-mascot="gpt"] .mm-floating-chibi-img {
   width: 100%;
   margin-top: -6%;
 }
 
-.mm-portrait[data-mascot="gpt"][data-awakened] .mm-floating-chibi {
+.mm-portrait:not([data-portrait])[data-mascot="gpt"][data-awakened] .mm-floating-chibi {
   --mm-chibi-mask: linear-gradient(transparent, #000 12%, #000 76%, transparent);
 }
 
-.mm-portrait[data-mascot="gpt"][data-awakened]:not([data-pose="idle"]) .mm-floating-chibi-img {
+.mm-portrait:not([data-portrait])[data-mascot="gpt"][data-awakened]:not([data-pose="idle"]) .mm-floating-chibi-img {
   margin-top: -2%;
+}
+
+/* Bust stickers already fill the square. Keep the entire outline in the header. */
+.mm-portrait[data-portrait] .mm-floating-chibi {
+  --mm-chibi-mask: none;
+}
+
+.mm-portrait[data-portrait] .mm-floating-chibi-img {
+  width: auto;
+  height: 93%;
+  margin-top: 0;
+}
+
+[data-portrait][data-awakened]::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  top: 6%;
+  left: 4%;
+  height: 28%;
+  aspect-ratio: 3 / 4;
+  background: #ffb516;
+  clip-path: polygon(50% 0, 100% 0, 60% 40%, 94% 40%, 12% 100%, 36% 57%, 0 57%);
+  pointer-events: none;
+}
+
+.mm-portrait[data-portrait][data-awakened]::after {
+  left: 19%;
+}
+
+.mm-probe {
+  font-size: max(16px, var(--text-editable, 1rem)) !important;
 }
 
 /* The halo sits behind the head without moving the portrait. */

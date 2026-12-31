@@ -1,14 +1,35 @@
 # Model Mascot (`bb-plugin-model-mascot`)
 
-Display chibi (Q-version) model mascots in BB based on the selected or active model/provider:
+Display model mascots in BB based on the selected or active model/provider:
 
 - **Above the new-thread composer** (floating, borderless, updates live as you switch providers or models)
 - **In the thread context card** (right-side card beside wide conversations, with live `思考中` / `待命` / `出错` status and gentle running animation)
 - Optional switches in **Settings → Model Mascot** for right thread rail, size (`compact` / `medium` / `large`), running animation, and custom `pattern = mascot` mappings.
 
+## Art style
+
+Choose **Settings → Model Mascot → Art style**. The gallery, model mapping
+tester and active mascots follow the same selection. Each portrait loads as
+an individual transparent WebP for the selected character and mood.
+
+| Style | Setting value | Poses |
+| --- | --- | --- |
+| Original (full body) | `original` (default) | Idle, animated or still working, error, sitting |
+| Manga portrait | `manga` | Idle, working, error |
+| Chibi sticker | `chibi` | Idle, working, error |
+
+Portraits use a gentle breathing effect while working and peek over the
+project bar with the idle portrait for the sitting easter egg. Fast and
+Ultrafast add a lightning bolt to GPT and Claude portraits. The original
+full-body style keeps its animated WebPs and awakened artwork.
+
+From the CLI, use `bb plugin config model-mascot set mascotStyle manga`.
+Use `chibi` or `original` in place of `manga` to switch styles. Inspect the
+active value with `bb plugin config model-mascot --json`.
+
 ## Fast mode
 
-GPT and Claude switch to lightning artwork when the current composer selects
+The original GPT and Claude mascots switch to lightning artwork when the current composer selects
 Fast or Ultrafast (`selection.serviceTier` in the plugin SDK). When the first message opens a
 thread, the composer can report the model before it confirms the tier.
 For the same provider and model, the mascot uses the last known thread
@@ -28,7 +49,7 @@ Disabling animation or requesting reduced motion keeps the effects still.
 
 ## Included mascots
 
-`claude`, `gpt`, `gemini`, `deepseek`, `qwen`, `kimi`, `glm`, `grok` (all head-size-normalized 512×512 transparent WebP assets).
+`claude`, `gpt`, `gemini`, `deepseek`, `qwen`, `kimi`, `glm`, `grok`, and `aina` (fallback for unrecognized models).
 
 ## Development
 

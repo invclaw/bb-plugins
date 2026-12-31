@@ -1,9 +1,9 @@
 {
   "name": "bb-plugin-model-mascot",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "type": "module",
   "private": true,
-  "description": "Display chibi model mascots above the new-thread composer and in the thread context card.",
+  "description": "Choose full-body mascots, manga portraits or chibi stickers for the selected model.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -15,7 +15,7 @@
   },
   "bb": {
     "name": "Model Mascot",
-    "description": "Display chibi model mascots above the new-thread composer and in the thread context card.",
+    "description": "Choose full-body mascots, manga portraits or chibi stickers for the selected model.",
     "branding": {
       "icon": "./assets/icon.svg"
     },
