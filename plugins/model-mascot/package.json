@@ -1,6 +1,6 @@
 {
   "name": "bb-plugin-model-mascot",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "private": true,
   "description": "Display chibi model mascots above the new-thread composer and in the thread context card.",

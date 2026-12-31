@@ -1,6 +1,6 @@
 {
   "name": "bb-plugin-todo",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "Lightweight Apple-style macro todos with agent session linking, inbox triage, and active scanning.",
   "scripts": {
