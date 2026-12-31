@@ -53,6 +53,8 @@ Disabling animation or requesting reduced motion keeps the effects still.
 
 ## Development
 
+Before adding a character, style, pose or effect, read the [artwork and release checklist](AGENTS.md). It covers reference alignment, viewport edges and first-message transitions.
+
 ```bash
 npm install
 npm run typecheck

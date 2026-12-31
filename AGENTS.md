@@ -8,6 +8,8 @@ Run checks for the changed plugin and the affected combined workflow through the
 
 Keep imported license notices and the original source evidence in `migration-origins.json`. Maintain third-party plugins here (`acp-compat`, `acp-profile-icons`, `machine-gateway`, `model-mascot`, `remote-bridge`, `team`, `thread-status-indicators`, `todo`). `thread-search`, `composer-tools`, `bookmarks`, `thread-list` (`thread-list-extras`), `acp-extensions` (`provider-acp`), and `file-download` have been retired and absorbed into `invclaw/bb` (`plugin-succession.json`) — do not recreate or maintain them here. For changes to ownership, plugin IDs or repository locations, update the [bb feature index](https://github.com/invclaw/bb/blob/main/docs/feature-index.md). Keep official implementations in invclaw/bb. Consult the installed source for its version.
 
+For `model-mascot` artwork, layout or selection changes, follow the [mascot review checklist](plugins/model-mascot/AGENTS.md) before generating a batch and before delivery.
+
 ## 交付收尾
 
 - 整项任务完成必要验证和适用的 review 后，统一提交本任务文件，推送到个人远端 `origin` 并核对远端 SHA；这是持续授权，无需再次确认。中间可保存检查点提交，发布统一放在最终交付阶段。

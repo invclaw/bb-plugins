@@ -1,0 +1,95 @@
+# Model mascot review
+
+Apply these checks to new or replaced art, styles, effects, layout and selection changes.
+Read [the supported poses and modes](README.md) first. Scope the review to the
+affected surfaces. For shared CSS or selection changes, include every style.
+
+## Before generating a batch
+
+- Pick an approved idle reference per character and style. For a new style,
+  try one character in idle and its most crowded working pose first. Check
+  both the new-thread view and the floating thread header before scaling up.
+- Keep the same transparent canvas, camera angle, face size and eye line
+  across expressions and speed variants. Give the head, ears, horns and
+  effects room inside the frame. Fit the character first, then add effects.
+  Reduce or reposition lightning before shrinking the face or lowering the head.
+- Reuse independent effects across modes where possible. Fast changes speed
+  artwork. Ultra and Persistent change reasoning effects independently.
+  Check the combined result. Document intentional pose reuse such as a
+  portrait peeking over the bar with its idle image.
+
+## Inspect the finished art in BB
+
+1. Make a comparison sheet for each changed set at the same rendered size
+   and crop. Include idle, working (still and animation extremes), error,
+   sitting or its fallback, and supported speed variants. Include an
+   unchanged reference when replacing art. Keep transparent padding intact.
+2. Draw a vertical guide at the center of the **character slot** and a
+   horizontal guide through the reference eyes. Use the midpoint between
+   the two eye centers, or the eyelids when closed. Aim to center it
+   horizontally and keep it on the same line within each view. Compare
+   the eye spacing too. Centering the bounding box of hair, halo or
+   lightning can leave the face off center.
+3. As a review target, flag horizontal offset or vertical drift over 3% of
+   the rendered slot width or height respectively (about 3 CSS px at 100 px).
+   Blink between renders even below that threshold. Fix visible jumps.
+   Compare seated poses against the seated reference at the bar, and check
+   the return to idle. Record intentional offsets such as a head tilt.
+4. Capture the **whole viewport** with the host header and composer visible.
+   Check the top safe area, parent clipping, masks, labels and controls at
+   rest and at maximum motion. No head, horn or essential effect may run
+   off screen. A deliberate shoulder fade or lower-body crop is fine.
+   Check that the face stays readable and effects remain visible in the
+   half-body header without pushing the head down.
+
+Use the actual plugin CSS and host layout for final review. A gallery or
+isolated image cannot establish viewport safety. Keep this matrix small:
+
+- Check each changed pose in the new-thread view or its applicable live
+  thread view. Include a narrow phone (e.g. 320 CSS px), a typical phone
+  and desktop. Check the floating header and the bar avatar separately.
+- At compact and large sizes, stress the most crowded supported cases,
+  including Fast + Ultra and Fast + Persistent on GPT. Check medium at
+  normal scale. Spot-check the card, rail, gallery and mapping preview.
+- Check light and dark backgrounds, motion on and reduced motion. Inspect
+  a full loop and the static fallback. In a desktop test profile, set
+  the sitting chance to 100%, open an empty draft, type to dismiss the
+  pose, then restore the previous setting.
+
+## Check transitions, including the first frame
+
+Record a short clip or inspect successive frames and image requests.
+Run once cold with slow image loading and once with a warm cache.
+A correct final screenshot alone misses flashes.
+
+- Enable Fast **before sending the first message**. Start on the new-thread
+  page and follow the transition into the running thread. When reproducing
+  with a fixture, expose the same provider and model first, omit
+  `serviceTier`, then supply `fast`. The first visible thread frame must
+  already show Fast. Check the lightning layer too when the URL is shared.
+- Exercise idle → working → idle, error, retry, a temporary composer gap,
+  and remounting the header. Watch for a blank frame, ordinary art, fallback
+  character, missing effect or eye-line jump. Keep the previous image and
+  its alignment while the next pose loads. Avoid redundant preloads.
+- Switch Fast off explicitly. Standard art must take effect without waiting
+  for a timeout. Switch model, provider and thread and check that an old
+  tier does not leak into an unrelated selection. Missing tier data and
+  explicit `default` have different meanings. Use the existing bounded
+  handoff in [selection-cache.ts](selection-cache.ts).
+
+## Evidence before delivery
+
+Run `npm run typecheck`, `npm test` and `npm run build` in this plugin using
+the repository's isolation runner. Extend [asset tests](mascots.test.ts)
+for new mappings, routes and fallbacks, and [selection tests](selection-cache.test.ts)
+for new handoff cases. These checks do not measure pixels or timing.
+
+Keep the following with the review or handoff, outside the shipped assets:
+
+- Revision, style, character, poses, modes, viewport sizes and motion settings.
+- Aligned comparison sheet and uncropped host screenshots for visual changes.
+- First-message recording or frame sequence for transition changes, including
+  the explicit return to standard. Distinguish simulated data from live BB.
+- Check results, intentional differences, and any unverified cases. Identify
+  emulated phones separately from physical devices. Recheck affected cases
+  after the last adjustment and verify the installed revision after release.
