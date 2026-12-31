@@ -53,6 +53,7 @@ import {
   EMPTY_MODEL_FALLBACK_GRACE_MS,
   mascotSelectionCache,
 } from "./selection-cache.js";
+import { Lightning } from "./lightning.js";
 import "./app.css";
 
 interface MascotSettings {
@@ -411,6 +412,7 @@ function MascotFigure({
       data-compact={compactIndicators || undefined}
     >
       <DepthArt effect={effect} pluginId={pluginId} animate={animate} />
+      <Lightning mascot={mascot} style={style} animate={animate} />
       {isRunning && animate ? <span aria-hidden="true" className="mm-aura" /> : null}
       <img
         src={mascotAssetUrl(pluginId, mascot, style, mascotState, animate)}
@@ -662,6 +664,11 @@ function NewThreadMascotHero(_props: PluginHomepageSectionProps) {
             pluginId={pluginId}
             animate={settings.animateWhenRunning}
           />
+          <Lightning
+            mascot={mascot}
+            style={settings.mascotStyle}
+            animate={settings.animateWhenRunning}
+          />
           <img
             src={mascotAssetUrl(
               pluginId,
@@ -879,6 +886,11 @@ function ThreadMascotHeaderPill({
           <DepthArt
             effect={effect}
             pluginId={pluginId}
+            animate={settings.animateWhenRunning}
+          />
+          <Lightning
+            mascot={mascot}
+            style={settings.mascotStyle}
             animate={settings.animateWhenRunning}
           />
           <span
@@ -1306,6 +1318,20 @@ ${sectionSelector}:not(:has([data-model-mascot-hero])) {
   flex-direction: column;
   justify-content: center;
 }
+/* The host spacer budgets for recents, not the absolutely positioned hero.
+   Leave the largest sprite, its label and the top of the arc in view. */
+[data-testid="root-compose-compact-scroll-content"]:has([data-model-mascot-hero]) {
+  --mm-home-gap: clamp(1rem, min(11vh, 50vh - 19rem), 5.75rem);
+  --mm-home-height: 11rem;
+}
+@media (min-width: 640px) {
+  [data-testid="root-compose-compact-scroll-content"]:has([data-model-mascot-hero]) {
+    --mm-home-height: 20rem;
+  }
+}
+[data-testid="root-compose-compact-leading-spacer"]:has(+ div > [data-testid="plugin-homepage-sections"] > ${sectionSelector}:only-child [data-model-mascot-hero]) {
+  min-height: calc(var(--mm-home-height) + var(--mm-home-gap));
+}
 [data-testid="root-compose-compact-scroll-content"] > div:has(> [data-testid="plugin-homepage-sections"]) {
   position: relative;
 }
@@ -1317,7 +1343,7 @@ ${sectionSelector}:not(:has([data-model-mascot-hero])) {
   min-height: auto;
   margin-top: 0;
   margin-bottom: 0;
-  padding-bottom: clamp(1rem, 11vh, 5.75rem);
+  padding-bottom: var(--mm-home-gap);
 }
 [data-testid="plugin-homepage-sections"]:has(> ${sectionSelector}:only-child:not(:has([data-model-mascot-hero]))) {
   display: none;

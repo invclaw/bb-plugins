@@ -551,21 +551,41 @@
   margin-top: 0;
 }
 
-[data-portrait][data-awakened]::after {
-  content: "";
+/* Shared Fast accessory. Fit the square to the sprite, not the wider header. */
+.mm-lightning {
   position: absolute;
-  z-index: 3;
-  top: 6%;
-  left: 4%;
-  height: 28%;
-  aspect-ratio: 3 / 4;
-  background: #ffb516;
-  clip-path: polygon(50% 0, 100% 0, 60% 40%, 94% 40%, 12% 100%, 36% 57%, 0 57%);
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  height: 100%;
+  width: auto;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 0 1px #ffad2780);
   pointer-events: none;
 }
 
-.mm-portrait[data-portrait][data-awakened]::after {
-  left: 19%;
+.mm-lightning-front {
+  z-index: 2;
+}
+
+.mm-portrait .mm-lightning {
+  height: 93%;
+}
+
+@keyframes mm-conduct {
+  from { stroke-dashoffset: 19; }
+  42%, to { stroke-dashoffset: -101; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mm-current {
+    filter: drop-shadow(0 0 1.4px #fff06b);
+    animation: mm-conduct 2.6s linear infinite;
+  }
+
+  .mm-lightning-front .mm-current {
+    animation-delay: -2.08s;
+  }
 }
 
 .mm-probe {
@@ -610,6 +630,7 @@
   .mm-bubble,
   .mm-bubble-dot,
   .mm-sparkle,
+  .mm-current,
   .mm-depth img
 ),
 [inert] :is(
@@ -620,6 +641,7 @@
   .mm-bubble,
   .mm-bubble-dot,
   .mm-sparkle,
+  .mm-current,
   .mm-depth img
 ) {
   animation-play-state: paused;

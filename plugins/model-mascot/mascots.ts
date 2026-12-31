@@ -191,7 +191,7 @@ export function mascotWorkingSheetFile(id: AssetId): string {
   return `${id}-working-anim.webp`;
 }
 
-// Portraits peek over the bar using the idle bust. Fast adds a separate bolt.
+// Portraits peek over the bar using the idle bust. Fast lightning is layered separately.
 export function mascotImageFile(
   mascot: MascotDefinition,
   style: MascotStyle,

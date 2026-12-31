@@ -20,7 +20,9 @@ an individual transparent WebP for the selected character and mood.
 
 Portraits use a gentle breathing effect while working and peek over the
 project bar with the idle portrait for the sitting easter egg. Fast and
-Ultrafast add a lightning bolt to GPT and Claude portraits. The original
+Ultrafast wrap GPT and Claude portraits in the same lightning accessory.
+The charge travels behind the head and across the shoulders. Disabling
+animation or requesting reduced motion keeps the arcs still. The original
 full-body style keeps its animated WebPs and awakened artwork.
 
 From the CLI, use `bb plugin config model-mascot set mascotStyle manga`.
