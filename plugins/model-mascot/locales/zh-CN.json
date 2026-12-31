@@ -1,14 +1,14 @@
 {
   "manifest": {
-    "name": "模型吉祥物",
-    "description": "根据所选模型在新会话页面和会话中显示吉祥物。"
+    "name": "AI 娘",
+    "description": "根据所选模型在新会话页面和会话中显示 AI 娘。"
   },
   "settings": {
     "showOnNewThread": {
       "label": "在新会话页面显示"
     },
     "showInThreadHeader": {
-      "label": "在会话顶部显示吉祥物标签"
+      "label": "在会话顶部显示 AI 娘标签"
     },
     "showInThreadCard": {
       "label": "在会话信息卡中显示"
@@ -17,13 +17,13 @@
       "label": "在会话右侧栏显示"
     },
     "useAinaFallback": {
-      "label": "未识别模型时显示 aina 吉祥物"
+      "label": "未识别模型时显示 aina 娘"
     },
     "animateWhenRunning": {
       "label": "运行时播放动画并显示状态"
     },
     "mascotSize": {
-      "label": "吉祥物大小",
+      "label": "AI 娘大小",
       "optionLabels": {
         "compact": "小",
         "medium": "中（默认）",

@@ -1,14 +1,14 @@
 {
   "manifest": {
-    "name": "模型吉祥物",
-    "description": "依所選模型在新對話頁面和對話中顯示吉祥物。"
+    "name": "AI 娘",
+    "description": "依所選模型在新對話頁面和對話中顯示 AI 娘。"
   },
   "settings": {
     "showOnNewThread": {
       "label": "在新對話頁面顯示"
     },
     "showInThreadHeader": {
-      "label": "在對話頂端顯示吉祥物標籤"
+      "label": "在對話頂端顯示 AI 娘標籤"
     },
     "showInThreadCard": {
       "label": "在對話資訊卡中顯示"
@@ -17,13 +17,13 @@
       "label": "在對話右側欄顯示"
     },
     "useAinaFallback": {
-      "label": "無法辨識模型時顯示 aina 吉祥物"
+      "label": "無法辨識模型時顯示 aina 娘"
     },
     "animateWhenRunning": {
       "label": "執行時播放動畫並顯示狀態"
     },
     "mascotSize": {
-      "label": "吉祥物大小",
+      "label": "AI 娘大小",
       "optionLabels": {
         "compact": "小",
         "medium": "中（預設）",

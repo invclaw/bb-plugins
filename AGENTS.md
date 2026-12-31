@@ -1,6 +1,6 @@
 # BB plugin collection
 
-Plugin membership and install names live in `.bb/plugins.json`. Each directory owns its package.json, lockfile, plugin ID, settings and storage. Read its local AGENTS.md and README before editing it.
+Plugin membership and install names live in `.bb/plugins.json`. `marketplace.json` is the aina community catalog and also lists plugins from other repositories; update both when membership changes. Packages imported at runtime, including `@get-bb/plugin-sdk`, belong in `dependencies` because Git installs omit `devDependencies`. Each directory owns its package.json, lockfile, plugin ID, settings and storage. Read its local AGENTS.md and README before editing it.
 
 Use public `@get-bb/plugin-sdk` contracts pinned in that plugin's manifest. Keep existing plugin IDs and append database migrations. The collection's BB runtime is pinned in `bb-runtime.json`; it is a compatibility baseline, not a second source for each plugin's dependency version.
 

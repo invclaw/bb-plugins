@@ -1,0 +1,191 @@
+{
+  "$schema": "https://getbb.app/schemas/marketplace-v2.schema.json",
+  "schemaVersion": 2,
+  "name": "aina-community",
+  "displayName": "aina 社区",
+  "description": "Plugins maintained for aina. They may not work with upstream bb.",
+  "plugins": [
+    {
+      "id": "usage",
+      "displayName": "Usage (aina fork)",
+      "description": "Coding-agent token usage and estimated API cost across enrolled machines.",
+      "icon": "ChartColumn",
+      "category": "agents-and-providers",
+      "author": {
+        "name": "hxy91819",
+        "github": "hxy91819"
+      },
+      "source": {
+        "git": {
+          "url": "https://github.com/hxy91819/bb-plugin-usage.git",
+          "ref": "local/aggregate"
+        }
+      }
+    },
+    {
+      "id": "account-limits",
+      "displayName": "Account Limits",
+      "description": "Subscription quota dashboard: account pools, reset forecasts and usage pace.",
+      "icon": "Gauge",
+      "category": "agents-and-providers",
+      "author": {
+        "name": "hxy91819",
+        "github": "hxy91819"
+      },
+      "source": {
+        "git": {
+          "url": "https://github.com/hxy91819/bb-plugin-account-limits.git",
+          "ref": "main"
+        }
+      }
+    },
+    {
+      "id": "model-mascot",
+      "displayName": "AI 娘 (Model Mascot)",
+      "description": "Chibi mascots for the selected model on the new-thread screen and in threads.",
+      "icon": {
+        "url": "./plugins/model-mascot/assets/icon.svg"
+      },
+      "category": "themes-and-appearance",
+      "author": {
+        "name": "invclaw",
+        "github": "invclaw"
+      },
+      "source": {
+        "git": {
+          "url": "https://github.com/invclaw/bb-plugins.git",
+          "subdir": "plugins/model-mascot",
+          "ref": "main"
+        }
+      }
+    },
+    {
+      "id": "todo",
+      "displayName": "Todo",
+      "description": "Lightweight todos with agent session linking, inbox triage and active scanning.",
+      "icon": {
+        "url": "./plugins/todo/assets/todo.svg"
+      },
+      "category": "tasks-and-workflows",
+      "author": {
+        "name": "invclaw",
+        "github": "invclaw"
+      },
+      "source": {
+        "git": {
+          "url": "https://github.com/invclaw/bb-plugins.git",
+          "subdir": "plugins/todo",
+          "ref": "main"
+        }
+      }
+    },
+    {
+      "id": "thread-status-indicators",
+      "displayName": "Thread Status Indicators",
+      "description": "Mark working threads with unread replies and collapsed parents with working children.",
+      "icon": "Mail",
+      "category": "thread-management",
+      "author": {
+        "name": "invclaw",
+        "github": "invclaw"
+      },
+      "source": {
+        "git": {
+          "url": "https://github.com/invclaw/bb-plugins.git",
+          "subdir": "plugins/thread-status-indicators",
+          "ref": "main"
+        }
+      }
+    },
+    {
+      "id": "acp-profile-icons",
+      "displayName": "ACP Profile Icons",
+      "description": "Brand icons for ACP providers.",
+      "icon": "Palette",
+      "category": "themes-and-appearance",
+      "author": {
+        "name": "invclaw",
+        "github": "invclaw"
+      },
+      "source": {
+        "git": {
+          "url": "https://github.com/invclaw/bb-plugins.git",
+          "subdir": "plugins/acp-profile-icons",
+          "ref": "main"
+        }
+      }
+    },
+    {
+      "id": "acp-compat",
+      "displayName": "ACP Compatibility",
+      "description": "Adapt agent ACP extensions while keeping the existing provider and shared bridge.",
+      "icon": "Cable",
+      "category": "agents-and-providers",
+      "author": {
+        "name": "invclaw",
+        "github": "invclaw"
+      },
+      "source": {
+        "git": {
+          "url": "https://github.com/invclaw/bb-plugins.git",
+          "subdir": "plugins/acp-compat",
+          "ref": "main"
+        }
+      }
+    },
+    {
+      "id": "remote-bridge",
+      "displayName": "Remote Bridge",
+      "description": "HTTP, file transfer, SSE/poll and webhook bridge for external agents and automation.",
+      "icon": "Link",
+      "category": "cloud-and-remote",
+      "author": {
+        "name": "invclaw",
+        "github": "invclaw"
+      },
+      "source": {
+        "git": {
+          "url": "https://github.com/invclaw/bb-plugins.git",
+          "subdir": "plugins/remote-bridge",
+          "ref": "main"
+        }
+      }
+    },
+    {
+      "id": "machine-gateway",
+      "displayName": "Machine Gateway",
+      "description": "Authenticated machine access through a self-hosted HTTPS gateway.",
+      "icon": "Server",
+      "category": "cloud-and-remote",
+      "author": {
+        "name": "invclaw",
+        "github": "invclaw"
+      },
+      "source": {
+        "git": {
+          "url": "https://github.com/invclaw/bb-plugins.git",
+          "subdir": "plugins/machine-gateway",
+          "ref": "main"
+        }
+      }
+    },
+    {
+      "id": "team",
+      "displayName": "Team",
+      "description": "Trusted team identities, thread attribution and bounded activity.",
+      "icon": "Users",
+      "category": "thread-management",
+      "author": {
+        "name": "invclaw",
+        "github": "invclaw"
+      },
+      "source": {
+        "git": {
+          "url": "https://github.com/invclaw/bb-plugins.git",
+          "subdir": "plugins/team",
+          "ref": "main"
+        }
+      }
+    }
+  ]
+}

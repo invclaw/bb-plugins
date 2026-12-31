@@ -12,6 +12,18 @@
 
 ## Install
 
+Add the aina community marketplace once, then install from **Plugins** or the CLI. These plugins target aina and may not work with upstream bb.
+
+```sh
+bb marketplace add git:https://github.com/invclaw/bb-plugins.git
+bb plugin install model-mascot@aina-community
+bb plugin update --all
+```
+
+Keep the `@aina-community` suffix: `usage` and `account-limits` also exist in `bb-community`, which wins for a bare name. [`marketplace.json`](marketplace.json) tracks each plugin's release branch, so a push there is offered as an update.
+
+To install one plugin without the marketplace:
+
 If an older bb installation loads plugins from this checkout, read the [upgrade instructions](docs/migration.md) before updating the checkout.
 
 ```sh
