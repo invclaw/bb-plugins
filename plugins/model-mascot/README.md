@@ -73,6 +73,8 @@ accessibility paths, and retain the mode in the host controls.
 
 ## Included mascots
 
+See the [character guide](CHARACTERS.md) for original colors, signature details, pose direction and tarot assignments.
+
 `claude`, `gpt`, `gemini`, `deepseek`, `qwen`, `kimi`, `glm`, `grok`, and `aina` (fallback for unrecognized models).
 
 ## Development

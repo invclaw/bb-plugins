@@ -6,6 +6,9 @@ affected surfaces. For shared CSS or selection changes, include every style.
 
 ## Before generating a batch
 
+- Read the [character guide](CHARACTERS.md). Choose the palette for the
+  target style. Use the original design for hair color and signature
+  details, and the portrait for expression and pose.
 - Pick an approved idle reference per character and style. For a new style,
   try one character in idle and its most crowded working pose first. Check
   both the new-thread view and the floating thread header before scaling up.
