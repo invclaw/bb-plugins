@@ -1,3 +1,4 @@
+import { version as pluginVersion } from "./package.json";
 import { t as slotText, useT, translateDepth } from "./i18n.js";
 import { modelLabel } from "./model-label.js";
 import {
@@ -225,7 +226,7 @@ function mascotAssetUrl(
   animate = false,
 ): string {
   const file = mascotImageFile(mascot, style, state, animate);
-  return `/api/v1/plugins/${encodeURIComponent(pluginId)}/http/assets/${file}`;
+  return `/api/v1/plugins/${encodeURIComponent(pluginId)}/http/assets/${file}?v=${pluginVersion}`;
 }
 
 type ThreadVisualState = "idle" | "running" | "error";
