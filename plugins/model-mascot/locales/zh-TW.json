@@ -9,7 +9,9 @@
       "optionLabels": {
         "original": "原版全身",
         "manga": "漫畫半身",
-        "chibi": "Q 版貼紙"
+        "chibi": "Q 版貼紙",
+        "tarot": "塔羅",
+        "neo-chinese": "新中式"
       }
     },
     "showOnNewThread": {

@@ -48,6 +48,8 @@ export default function plugin(bb: BbPluginApi) {
         original: "Original (full body)",
         manga: "Manga portrait",
         chibi: "Chibi sticker",
+        tarot: "Tarot medallion",
+        "neo-chinese": "Modern Chinese portrait",
       },
       default: "original",
     },

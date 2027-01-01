@@ -17,6 +17,44 @@ const arcs = [
   },
 ];
 
+// The front arc follows the gilt divider so the miniature below stays legible.
+const tarotFront = "M4 54 13 73 14 66 21 78 35 75 31 80 61 73 57 78 81 71 85 75 95 53";
+
+function GiltBolt({ path, tarot, front }: { path: string; tarot: boolean; front: boolean }) {
+  const edge = tarot ? "#2a1955" : "#14655f";
+  return (
+    <g fill="none" strokeLinecap="round">
+      <path d={path} stroke={edge} strokeWidth="5" />
+      <path d={path} stroke={tarot ? "#ffbd37" : "#eebb67"} strokeWidth="3.5" />
+      <path d={path} stroke={tarot ? "#fff8c7" : "#edfffa"} strokeWidth="1.7" />
+      {!front && (
+        <path
+          d="M8 27 10 32 15 34 10 36 8 41 6 36 1 34 6 32Z"
+          fill="#ffed95"
+          stroke={edge}
+          strokeWidth="1.2"
+        />
+      )}
+      {front &&
+        (tarot ? (
+          <path
+            d="M85 66 87 73 92 75 87 77 85 84 83 77 78 75 83 73Z"
+            fill="#fff2a4"
+            stroke={edge}
+            strokeWidth="1.3"
+          />
+        ) : (
+          <path
+            d="M58 86Q84 76 86 82Q89 89 80 90Q75 90 78 86Q80 84 82 86Q85 82 72 85Z"
+            fill="#ffefbd"
+            stroke={edge}
+            strokeWidth="1"
+          />
+        ))}
+    </g>
+  );
+}
+
 export function Lightning({
   mascot,
   style,
@@ -31,53 +69,59 @@ export function Lightning({
   // Original Fast sprites already have their own lightning painted in.
   if (style === "original" || mascot.assetId === mascot.id) return null;
   // Leave the space behind the head to the halo when both modes are on.
+  const tarot = style === "tarot";
   const visible = arcs.filter(({ layer }) => !withHalo || layer === "front");
   return (
     <>
-      {visible.map(({ layer, shape, core }) => (
-        <svg
-          key={layer}
-          aria-hidden="true"
-          data-style={style}
-          className={`mm-accessory mm-lightning mm-lightning-${layer}`}
-          viewBox="0 0 100 100"
-          strokeLinejoin="round"
-        >
-          {style === "chibi" ? (
-            <g fill="none" strokeLinecap="round">
-              <path d={core} stroke="#fff7e8" strokeWidth="7.5" />
-              <path d={core} stroke="currentColor" strokeWidth="5" />
-              <path d={core} stroke="#ffbf26" strokeWidth="2.9" />
-              <path d={core} stroke="#fff9ce" strokeWidth="1" />
-            </g>
-          ) : (
-            <>
-              <path d={shape} stroke="#fff7e8" strokeWidth="2.3" />
-              <path d={shape} fill="#ffb514" stroke="currentColor" strokeWidth="1.1" />
-              <path d={core} fill="none" stroke="#fff9ce" strokeWidth="1.25" />
-            </>
-          )}
-          {animate && (
-            <path
-              className="mm-current"
-              d={core}
-              pathLength="100"
-              fill="none"
-              stroke="white"
-              strokeWidth="2.6"
-              strokeDasharray="19 101"
-            />
-          )}
-          {style === "chibi" && layer === "front" && (
-            <path
-              d="M92 53 Q93 59 98 60 Q93 61 92 67 Q91 61 86 60 Q91 59 92 53Z"
-              stroke="currentColor"
-              strokeWidth="1.2"
-              fill="#ffdf60"
-            />
-          )}
-        </svg>
-      ))}
+      {visible.map(({ layer, shape, core }) => {
+        const path = tarot && layer === "front" ? tarotFront : core;
+        return (
+          <svg
+            key={layer}
+            aria-hidden="true"
+            data-style={style}
+            className={`mm-accessory mm-lightning mm-lightning-${layer}`}
+            viewBox="0 0 100 100"
+            strokeLinejoin="round"
+          >
+            {tarot || style === "neo-chinese" ? (
+              <GiltBolt path={path} tarot={tarot} front={layer === "front"} />
+            ) : style === "chibi" ? (
+              <g fill="none" strokeLinecap="round">
+                <path d={core} stroke="#fff7e8" strokeWidth="7.5" />
+                <path d={core} stroke="currentColor" strokeWidth="5" />
+                <path d={core} stroke="#ffbf26" strokeWidth="2.9" />
+                <path d={core} stroke="#fff9ce" strokeWidth="1" />
+              </g>
+            ) : (
+              <>
+                <path d={shape} stroke="#fff7e8" strokeWidth="2.3" />
+                <path d={shape} fill="#ffb514" stroke="currentColor" strokeWidth="1.1" />
+                <path d={core} fill="none" stroke="#fff9ce" strokeWidth="1.25" />
+              </>
+            )}
+            {animate && (
+              <path
+                className="mm-current"
+                d={path}
+                pathLength="100"
+                fill="none"
+                stroke="white"
+                strokeWidth="2.6"
+                strokeDasharray="19 101"
+              />
+            )}
+            {style === "chibi" && layer === "front" && (
+              <path
+                d="M92 53 Q93 59 98 60 Q93 61 92 67 Q91 61 86 60 Q91 59 92 53Z"
+                stroke="currentColor"
+                strokeWidth="1.2"
+                fill="#ffdf60"
+              />
+            )}
+          </svg>
+        );
+      })}
     </>
   );
 }

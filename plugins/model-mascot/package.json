@@ -1,9 +1,9 @@
 {
   "name": "bb-plugin-model-mascot",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "type": "module",
   "private": true,
-  "description": "Choose full-body mascots, manga portraits or chibi stickers for the selected model.",
+  "description": "Choose full-body, manga, chibi, tarot or modern Chinese artwork for the selected model.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -15,7 +15,7 @@
   },
   "bb": {
     "name": "Model Mascot",
-    "description": "Choose full-body mascots, manga portraits or chibi stickers for the selected model.",
+    "description": "Choose full-body, manga, chibi, tarot or modern Chinese artwork for the selected model.",
     "branding": {
       "icon": "./assets/icon.svg"
     },

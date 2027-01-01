@@ -72,6 +72,14 @@ pause carry the joke. Retire the ink smudges and the exuberant laughing wave.
 
 ## Tarot assignments
 
+Each tarot medallion pairs a bust with a gold scene on midnight blue.
+Keep the scene beneath a curved divider about four fifths down the frame.
+Use the face and gesture to convey the state at small sizes. Preserve the
+emblem and the lower scene across poses. For Strength, GPT lowers her gaze
+and the white dragon opens its eye while she works. Reserve the sphere of
+violet light for other styles. For the Fool, show the step over the cliff
+only in the lower scene. The whale looks down as DeepSeek watches a bird.
+
 Use Rider–Waite–Smith numbering. These are the cast’s creative roles for
 future illustrations. Keep the numeral and emblem legible in the full card.
 The early study predates the assignments for GPT and DeepSeek.

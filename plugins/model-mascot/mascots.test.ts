@@ -286,7 +286,7 @@ test("portrait styles serve distinct artwork for every model and mood without mi
   } as unknown as Parameters<typeof plugin>[0]);
 
   const images = new Set<string>();
-  for (const style of ["manga", "chibi"] as const) {
+  for (const style of ["manga", "chibi", "tarot", "neo-chinese"] as const) {
     assert.equal(readMascotStyle(style), style);
     for (const mascot of MASCOT_CATALOG) {
       const fast = mascotForTier(mascot, "fast");
