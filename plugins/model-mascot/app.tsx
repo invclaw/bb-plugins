@@ -28,7 +28,6 @@ import {
 } from "@get-bb/plugin-sdk/app";
 import {
   BB_THREAD_LIST_REDUCE_MOTION_KEYS,
-  DEPTH_ART,
   MASCOT_CATALOG,
   MASCOT_SIZES,
   MASCOT_STATES,
@@ -53,7 +52,7 @@ import {
   EMPTY_MODEL_FALLBACK_GRACE_MS,
   mascotSelectionCache,
 } from "./selection-cache.js";
-import { Lightning } from "./lightning.js";
+import { Accessories } from "./accessories.js";
 import "./app.css";
 
 interface MascotSettings {
@@ -335,29 +334,6 @@ function SparkleGlyph({ className }: { className: string }) {
   );
 }
 
-function DepthArt({
-  effect,
-  pluginId,
-  animate,
-}: {
-  effect: DepthEffect;
-  pluginId: string;
-  animate: boolean;
-}) {
-  if (!effect) return null;
-  const src = `/api/v1/plugins/${encodeURIComponent(pluginId)}/http/assets/${DEPTH_ART[effect]}`;
-  return (
-    <span
-      aria-hidden="true"
-      className={`mm-depth mm-${effect}`}
-      data-motion={animate}
-    >
-      <img src={src} alt="" draggable={false} />
-      {effect === "ultra" && <img src={src} alt="" draggable={false} />}
-    </span>
-  );
-}
-
 function poseMotionClass(
   state: MascotState,
   style: MascotStyle,
@@ -411,8 +387,13 @@ function MascotFigure({
       data-pose={mascotState}
       data-compact={compactIndicators || undefined}
     >
-      <DepthArt effect={effect} pluginId={pluginId} animate={animate} />
-      <Lightning mascot={mascot} style={style} animate={animate} />
+      <Accessories
+        mascot={mascot}
+        style={style}
+        effect={effect}
+        pluginId={pluginId}
+        animate={animate}
+      />
       {isRunning && animate ? <span aria-hidden="true" className="mm-aura" /> : null}
       <img
         src={mascotAssetUrl(pluginId, mascot, style, mascotState, animate)}
@@ -659,12 +640,9 @@ function NewThreadMascotHero(_props: PluginHomepageSectionProps) {
           className="mm-enter mm-stage"
           data-awakened={mascot.assetId !== mascot.id || undefined}
         >
-          <DepthArt
+          <Accessories
             effect={depthEffect(mascot, effectiveSelection.reasoningLevel)}
             pluginId={pluginId}
-            animate={settings.animateWhenRunning}
-          />
-          <Lightning
             mascot={mascot}
             style={settings.mascotStyle}
             animate={settings.animateWhenRunning}
@@ -883,12 +861,9 @@ function ThreadMascotHeaderPill({
           data-pose={loadedPose ?? spriteState}
           data-awakened={mascot.assetId !== mascot.id || undefined}
         >
-          <DepthArt
+          <Accessories
             effect={effect}
             pluginId={pluginId}
-            animate={settings.animateWhenRunning}
-          />
-          <Lightning
             mascot={mascot}
             style={settings.mascotStyle}
             animate={settings.animateWhenRunning}

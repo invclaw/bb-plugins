@@ -1,6 +1,6 @@
 {
   "name": "bb-plugin-model-mascot",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "type": "module",
   "private": true,
   "description": "Choose full-body mascots, manga portraits or chibi stickers for the selected model.",

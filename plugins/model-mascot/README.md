@@ -49,6 +49,28 @@ The effects appear in the new-thread view, floating header, info sections
 and rail. The small circular bar avatar keeps the level in its text label.
 Disabling animation or requesting reduced motion keeps the effects still.
 
+## Accessory design
+
+Keep the mode recognizable across styles. Use the same placement and
+motion, then match the portrait’s line weight, silhouette and palette.
+
+| Style | Fast and Ultrafast | Persistent |
+| --- | --- | --- |
+| Original | Lightning painted into the awakened sprite | Soft gold halo |
+| Manga | Tapered bolts with dark ink outlines | Fine double ring with diamond marks |
+| Chibi | Rounded bolts with a cream sticker edge and a star tip | Thick gold ring with four-point stars |
+
+For portraits, [the accessories](accessories.tsx) share the character’s
+square. Leave the face and eye line fixed. Let the rear arcs disappear
+behind the hair and bring the front arc across the shoulders. With Fast
+and Persistent together, the halo takes the rear position and the front
+bolt stays visible. Ultra keeps its two companions.
+
+Reuse [the lightning path](lightning.tsx) across characters and poses.
+Give each mode a distinct shape that reads at rest. Animate highlights
+only when motion is enabled. Keep decorations out of the pointer and
+accessibility paths, and retain the mode in the host controls.
+
 ## Included mascots
 
 `claude`, `gpt`, `gemini`, `deepseek`, `qwen`, `kimi`, `glm`, `grok`, and `aina` (fallback for unrecognized models).

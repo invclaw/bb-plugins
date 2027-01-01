@@ -551,8 +551,9 @@
   margin-top: 0;
 }
 
-/* Shared Fast accessory. Fit the square to the sprite, not the wider header. */
-.mm-lightning {
+/* Both effects align to the portrait square in every slot. */
+.mm-accessory {
+  color: #241825;
   position: absolute;
   top: 0;
   left: 50%;
@@ -560,15 +561,18 @@
   height: 100%;
   width: auto;
   aspect-ratio: 1;
-  filter: drop-shadow(0 0 1px #ffad2780);
   pointer-events: none;
+}
+
+.mm-accessory[data-style="chibi"] {
+  color: #623021;
 }
 
 .mm-lightning-front {
   z-index: 2;
 }
 
-.mm-portrait .mm-lightning {
+.mm-portrait .mm-accessory {
   height: 93%;
 }
 
@@ -608,15 +612,16 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .mm-ultra[data-motion="true"] img {
+  .mm-ultra:where([data-motion="true"]) img {
     animation: mm-drift 3s ease-in-out infinite;
   }
 
-  .mm-ultra[data-motion="true"] img + img {
+  .mm-ultra:where([data-motion="true"]) img + img {
     animation-delay: -1.5s;
   }
 
-  .mm-persistent[data-motion="true"] img {
+  .mm-halo:where([data-motion="true"]) .mm-orbit,
+  .mm-persistent:where([data-motion="true"]) img {
     animation: mm-turn 36s linear infinite;
   }
 }
@@ -631,6 +636,7 @@
   .mm-bubble-dot,
   .mm-sparkle,
   .mm-current,
+  .mm-orbit,
   .mm-depth img
 ),
 [inert] :is(
@@ -642,6 +648,7 @@
   .mm-bubble-dot,
   .mm-sparkle,
   .mm-current,
+  .mm-orbit,
   .mm-depth img
 ) {
   animation-play-state: paused;

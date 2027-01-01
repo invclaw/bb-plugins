@@ -13,10 +13,11 @@ affected surfaces. For shared CSS or selection changes, include every style.
   across expressions and speed variants. Give the head, ears, horns and
   effects room inside the frame. Fit the character first, then add effects.
   Reduce or reposition lightning before shrinking the face or lowering the head.
-- Reuse independent effects across modes where possible. Fast changes speed
-  artwork. Ultra and Persistent change reasoning effects independently.
-  Check the combined result. Document intentional pose reuse such as a
-  portrait peeking over the bar with its idle image.
+- Follow the [accessory design guide](README.md#accessory-design). Reuse a
+  mode’s geometry across poses and tune its strokes and accents to the
+  selected style. Check Fast and reasoning effects separately and together.
+  Preserve the mode cues in the static fallback. Document intentional pose
+  reuse such as a portrait peeking over the bar with its idle image.
 
 ## Inspect the finished art in BB
 
