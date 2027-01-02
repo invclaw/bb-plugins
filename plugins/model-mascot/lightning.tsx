@@ -2,7 +2,7 @@ import type { MascotDefinition, MascotStyle } from "./mascots.js";
 
 // Geometry lives in the portrait's 100 × 100 square. The highlight follows
 // the same path as the still core, including breaks between separate bolts.
-const wrap = {
+const manga = {
   back: {
     shape:
       "M76 72 89 46 94 49 84 28 93 31 82 17 82 23 58 10 78 15 76 8 98 35 90 33 99 54 92 51Z M93 29 97 17 97 24 99 22Z M54 11 35 14 37 8 16 27 16 21 6 34 9 23 10 26 21 13 20 19 41 4 39 10Z M27 76 11 69 12 73 1 51 7 53 4 34 13 43 25 32 13 48 8 42 11 57 6 55 11 65 11 62Z M10 59 2 63 5 63 3 68Z",
@@ -41,34 +41,77 @@ const tarot = {
   },
 };
 
-const bolts = {
-  manga: wrap,
-  chibi: wrap,
-  "neo-chinese": wrap,
-  "retro-cel": cel,
-  tarot,
+// The little sticker has its own red bursts. Add short impact marks behind
+// the hair and keep both yellow flashes outside the hands and props.
+const impact = "M4 28 12 33 M12 19 17 27 M88 19 84 27 M96 28 89 32";
+const chibi = {
+  back: { shape: impact, core: impact },
+  front: {
+    shape: "M15 41 3 60 11 59 8 72 22 52 14 53Z M95 37 80 56 88 55 85 68 97 49 90 50Z",
+    core: "M13 48 7 58 14 57 11 66 M92 44 84 54 91 53 87 62",
+  },
 };
 
-function JadeBolt({ path, front }: { path: string; front: boolean }) {
-  const edge = "#14655f";
+// Gold forks with jade scrolls along the hair, clear of the embroidered collar.
+const jade = {
+  back: {
+    shape: "M7 35 10 19 12 24 26 10 12 30 11 25Z M88 29 75 10 89 22 93 19 95 35 91 24Z",
+    core: "M21 16 12 27 11 23 8 32 M80 15 88 25 92 22 94 31",
+  },
+  front: {
+    shape: "M20 27Q14 36 2 58L13 54 6 80Q12 69 20 46L9 51Z M80 29Q90 39 98 55L87 52 94 77Q84 58 81 45L91 49Z",
+    core: "M15 36 5 55 16 50 9 73 M85 36 95 52 84 48 91 68",
+  },
+};
+
+const bolts = { manga, chibi, "neo-chinese": jade, "retro-cel": cel, tarot };
+
+type BoltProps = { shape: string; core: string; front: boolean };
+
+function JadeBolt({ shape, core, front }: BoltProps) {
+  return (
+    <g fill="none" stroke="#185a55">
+      <path d={shape} fill="#f7be53" strokeWidth="1.15" />
+      <path d={core} stroke="#fff6cd" strokeWidth="1.25" />
+      {front && (
+        <path
+          d="M8 49 2 41 5 42 3 34 8 44 6 44 10 46Z M93 47 98 38 95 39 96 31 92 42 95 41 91 45Z"
+          fill="#ffda75"
+          strokeWidth=".7"
+        />
+      )}
+      {front && ["translate(10 77)", "translate(90 71) scale(-1 1)"].map((transform) => (
+        <g key={transform} transform={transform}>
+          <path
+            d="M-9 6Q-5 5-6 2C-10-4-2-10 4-5Q8-3 9-5C14-1 17-2 21-3Q16 3 8 2C5 7 2 4-2 5Z"
+            fill="#fbe0a2"
+            strokeWidth="1"
+          />
+          <path d="M-5 3Q5 4 5 0C5-5-2-5-2-1Q-2 2 1 0M6-2Q9 1 14 0" stroke="#258176" strokeWidth="1.4" />
+          <path d="M-5 8Q0 5 6 6T17 4Q13 9 6 8Z" fill="#f7cc76" strokeWidth=".65" />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+function StickerBolt({ shape, core, front }: BoltProps) {
   return (
     <g fill="none" strokeLinecap="round">
-      <path d={path} stroke={edge} strokeWidth="5" />
-      <path d={path} stroke="#eebb67" strokeWidth="3.5" />
-      <path d={path} stroke="#edfffa" strokeWidth="1.7" />
-      {front ? (
+      <path d={shape} stroke="#fff7e8" strokeWidth={front ? 4.5 : 7} />
+      <path
+        d={shape}
+        stroke="currentColor"
+        fill={front ? "#ffbe22" : "none"}
+        strokeWidth={front ? 1.8 : 4.5}
+      />
+      <path d={core} stroke={front ? "#fff8bc" : "#ffbe22"} strokeWidth="2" />
+      {front && (
         <path
-          d="M58 86Q84 76 86 82Q89 89 80 90Q75 90 78 86Q80 84 82 86Q85 82 72 85Z"
-          fill="#ffefbd"
-          stroke={edge}
-          strokeWidth="1"
-        />
-      ) : (
-        <path
-          d="M8 27 10 32 15 34 10 36 8 41 6 36 1 34 6 32Z"
-          fill="#ffed95"
-          stroke={edge}
-          strokeWidth="1.2"
+          d="M19 71Q20 78 26 79Q20 80 19 87Q18 80 12 79Q18 78 19 71Z M91 66Q92 73 97 74Q92 75 91 82Q90 75 85 74Q90 73 91 66Z"
+          stroke="currentColor"
+          strokeWidth="1.4"
+          fill="#ffdb48"
         />
       )}
     </g>
@@ -99,12 +142,13 @@ export function Lightning({
             key={layer}
             aria-hidden="true"
             data-style={style}
+            data-motion={animate}
             className={`mm-accessory mm-lightning mm-lightning-${layer}`}
             viewBox="0 0 100 100"
             strokeLinejoin="round"
           >
             {style === "neo-chinese" ? (
-              <JadeBolt path={core} front={layer === "front"} />
+              <JadeBolt shape={shape} core={core} front={layer === "front"} />
             ) : style === "tarot" ? (
               <g stroke="#2a1955" strokeWidth="1.2">
                 <path d={shape} fill="#ffbd37" />
@@ -130,12 +174,7 @@ export function Lightning({
                 />
               </g>
             ) : style === "chibi" ? (
-              <g fill="none" strokeLinecap="round">
-                <path d={core} stroke="#fff7e8" strokeWidth="7.5" />
-                <path d={core} stroke="currentColor" strokeWidth="5" />
-                <path d={core} stroke="#ffbf26" strokeWidth="2.9" />
-                <path d={core} stroke="#fff9ce" strokeWidth="1" />
-              </g>
+              <StickerBolt shape={shape} core={core} front={layer === "front"} />
             ) : (
               <>
                 <path d={shape} stroke="#fff7e8" strokeWidth="2.3" />
@@ -152,14 +191,6 @@ export function Lightning({
                 stroke="white"
                 strokeWidth="2.6"
                 strokeDasharray="19 101"
-              />
-            )}
-            {style === "chibi" && layer === "front" && (
-              <path
-                d="M92 53 Q93 59 98 60 Q93 61 92 67 Q91 61 86 60 Q91 59 92 53Z"
-                stroke="currentColor"
-                strokeWidth="1.2"
-                fill="#ffdf60"
               />
             )}
           </svg>

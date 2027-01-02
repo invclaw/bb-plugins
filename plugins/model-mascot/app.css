@@ -594,8 +594,22 @@
   z-index: 2;
 }
 
+/* Let the center of the manga arc pass behind the orb or open book. */
+[data-pose="working"] > .mm-lightning-front[data-style="manga"] {
+  clip-path: polygon(
+    0 0, 100% 0, 100% 100%, 78% 100%, 65% 79%, 73% 78%, 63% 67%,
+    30% 70%, 26% 86%, 34% 80%, 25% 100%, 0 100%
+  );
+}
+
 .mm-portrait .mm-accessory {
   height: var(--mm-header-art-size);
+}
+
+@keyframes mm-sticker-pop {
+  0%, 20%, to { transform: translateY(0); }
+  7% { transform: translateY(-3%); }
+  14% { transform: translateY(1%); }
 }
 
 @keyframes mm-conduct {
@@ -607,6 +621,10 @@
   .mm-current {
     filter: drop-shadow(0 0 1.4px #fff06b);
     animation: mm-conduct 2.6s linear infinite;
+  }
+
+  .mm-lightning-front:where([data-style="chibi"][data-motion="true"]) {
+    animation: mm-sticker-pop 2.6s ease-out infinite;
   }
 
   .mm-lightning-front .mm-current {
@@ -658,6 +676,7 @@
   .mm-bubble-dot,
   .mm-sparkle,
   .mm-current,
+  .mm-lightning-front,
   .mm-orbit,
   .mm-depth img
 ),
@@ -670,6 +689,7 @@
   .mm-bubble-dot,
   .mm-sparkle,
   .mm-current,
+  .mm-lightning-front,
   .mm-orbit,
   .mm-depth img
 ) {

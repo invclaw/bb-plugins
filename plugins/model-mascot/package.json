@@ -1,6 +1,6 @@
 {
   "name": "bb-plugin-model-mascot",
-  "version": "0.1.12",
+  "version": "0.1.13",
   "type": "module",
   "private": true,
   "description": "Choose full-body, manga, chibi, tarot, modern Chinese or retro cel artwork for the selected model.",

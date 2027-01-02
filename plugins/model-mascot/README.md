@@ -68,10 +68,10 @@ weight and palette to the silhouette. Leave the face and neckline clear.
 | Style | Fast and Ultrafast | Persistent |
 | --- | --- | --- |
 | Original | Lightning painted into the awakened sprite | Soft gold halo |
-| Manga | Tapered bolts with dark ink outlines | Fine double ring with diamond marks |
-| Chibi | Rounded bolts with a cream sticker edge and a star tip | Thick gold ring with four-point stars |
+| Manga | Ink-outlined arcs with a gap for the orb or book while working | Fine double ring with diamond marks |
+| Chibi | Bouncing side flashes with cream edges, stars and impact marks | Thick gold ring with four-point stars |
 | Tarot | Paired gold bolts and stars at the edges of the medallion | Midnight blue and gold orbit with compass stars |
-| Modern Chinese | Jade-edged lightning with a cloud curl | Jade ring with gold rims and paired clouds |
+| Modern Chinese | Forked gold lightning ending in jade cloud scrolls | Jade ring with gold rims and paired clouds |
 | Retro cel anime | Staggered yellow flashes along the hair with coral shadows and plum outlines | Pink and gold ring with four-point stars |
 
 For portraits, [the accessories](accessories.tsx) share the character’s
@@ -81,8 +81,9 @@ on their own. Ultra keeps its two companions.
 
 Choose [a lightning path](lightning.tsx) for each style and reuse it across
 poses. Check both the full artwork and the floating header crop. Keep
-the gap between side bolts open throughout the animation.
-Give each mode a distinct shape that reads at rest. Animate highlights
+the gap between side bolts open throughout the animation. In manga,
+the front arc passes behind the working prop.
+Give each mode a distinct shape that reads at rest. Animate highlights and sticker movement
 only when motion is enabled. Keep decorations out of the pointer and
 accessibility paths, and retain the mode in the host controls.
 
