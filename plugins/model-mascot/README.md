@@ -12,7 +12,7 @@ Choose **Settings → Model Mascot → Art style**. The gallery, model mapping
 tester and active mascots follow the same selection. Each portrait loads as
 an individual transparent WebP for the selected character and mood.
 
-| Style | Setting value | Poses |
+| Style | Setting value | Shipped poses |
 | --- | --- | --- |
 | Original (full body) | `original` (default) | Idle, animated or still working, error, sitting |
 | [Manga portrait](CHARACTERS.md#manga-portraits) | `manga` | Idle, working, error |
@@ -20,6 +20,12 @@ an individual transparent WebP for the selected character and mood.
 | Tarot medallion | `tarot` | Idle, working, error |
 | Modern Chinese portrait | `neo-chinese` | Idle, working, error |
 | Retro cel anime | `retro-cel` | Idle, working, error |
+
+For [new artwork](CHARACTERS.md#artwork-for-a-new-set), the default is
+idle and working. The gallery lists the poses available in each style.
+On error, styles without a dedicated reaction use the idle portrait and
+retain the thread’s error status. Fast and Ultrafast share the same
+portrait and add a style-specific lightning accessory on supported models.
 
 The sitting easter egg requires dedicated seated artwork. Only the original
 full-body style currently has it. It can appear above an empty new-thread
@@ -42,8 +48,9 @@ Inspect the active value with `bb plugin config model-mascot --json`.
 
 ## Fast mode
 
-The original GPT and Claude mascots switch to lightning artwork when the current composer selects
-Fast or Ultrafast (`selection.serviceTier` in the plugin SDK). When the first message opens a
+The original full-body GPT and Claude still switch to dedicated lightning
+sprites when the composer selects Fast or Ultrafast (`selection.serviceTier`
+in the plugin SDK). When the first message opens a
 thread, the composer can report the model before it confirms the tier.
 For the same provider and model, the mascot uses the last known thread
 tier or the recent draft tier until the composer supplies one. Choosing

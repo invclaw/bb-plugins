@@ -1,5 +1,30 @@
 # AI 娘 character guide
 
+## Artwork for a new set
+
+Plan **two portraits per character** by default. Draw idle first, then
+working. A nine-character style takes 18 portraits. Show an idle sample
+and the busiest working pose together before producing the rest.
+
+- **Error** is a thread status. Reuse the same character’s idle image in
+  the same style and keep the error indicator. Draw a separate reaction
+  only when the brief asks for it. Keep existing error art in use.
+- **Fast and Ultrafast** reuse the normal pose. Design a reusable
+  [lightning accessory](README.md#accessory-design) for the style.
+  Leave room around the silhouette and keep speed effects out of the
+  source art. The original full-body GPT and Claude have existing Fast
+  sprites. New sets need no extra speed variants.
+- **Sitting** is optional. Enable the composer easter egg only with
+  dedicated seated artwork.
+
+Archive the transparent PNG and the prompt used to produce it. For a
+strip, leave clear gaps and verify the cuts. Export one 512 × 512
+transparent WebP per available portrait. Use `<style>-<id>.webp` and
+`<style>-<id>-working.webp` for the standard pair. Reserve `-error.webp`
+for a distinct drawing.
+
+## Character references
+
 Start a new style with the original turnaround for each of the eight models
 or Aina’s separate first design. The linked full-body sprites are color
 references. Keep the character’s distinguishing features and let their
@@ -69,8 +94,9 @@ When reusing either prompt, specify the hair treatment for the new style.
 
 ## Cast and acting
 
-The last three columns describe existing manga and sticker poses. Treat
-them as examples. Imagine how each character would respond to the same
+The last three columns describe existing manga and sticker poses. The
+error column is a reference for optional reactions. Imagine how each
+character would respond to the same
 event. Hearing her name, GPT might quietly lift her gaze while Gemini
 perks up one ear and pretends she heard nothing. Within a style, use the
 approved idle artwork to keep face size and eye line steady across states.
@@ -135,7 +161,8 @@ idle image to match the face, ink balance and ornaments across states.
 
 Give each character a distinct gaze, head tilt and gesture in idle.
 For work, show what holds her attention and [how she uses the prop](#how-the-character-uses-a-prop).
-For an error, show her personality even if the red punctuation is hidden.
+If a separate error pose is requested, show her personality even if the
+red punctuation is hidden.
 Qwen peers over her fan, studies it, then hides behind it. DeepSeek stays
 slightly smaller, reaching out with a pout, concentrating on her notebook
 and finally cupping her cheeks.
@@ -153,11 +180,9 @@ in this brief with the character’s own details.
 > Finish the cutout with a fine ivory rim and an angular lower edge.
 > Keep the entire silhouette inside the square with clear space on all sides.
 
-Keep the original transparent PNG and prompt. If using a strip, leave a
-clear gap between square cells and verify the cuts before export. The
-plugin uses 512 × 512 transparent WebPs named `manga-<id>.webp`,
-`manga-<id>-working.webp` and `manga-<id>-error.webp`. Align the eyes
-to idle and compare all three at avatar size on light and dark backgrounds.
+Follow the [new set brief](#artwork-for-a-new-set) with `manga` as the
+style. Align the eyes to idle and compare the available poses at avatar
+size on light and dark backgrounds.
 Check the [review checklist](AGENTS.md) for framing and transitions.
 
 ## Tarot assignments

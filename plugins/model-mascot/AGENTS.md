@@ -6,6 +6,10 @@ affected surfaces. For shared CSS or selection changes, include every style.
 
 ## Before generating any artwork
 
+- Start with the [new set brief](CHARACTERS.md#artwork-for-a-new-set).
+  Budget idle and working only. Skip a separate error image unless
+  requested. Use an accessory for Fast and Ultrafast. Preserve the
+  existing optional poses and full-body speed variants.
 - For the `manga` style, use the [manga portrait guide](CHARACTERS.md#manga-portraits)
   to choose the ink treatment and color accents for each character.
 - For every style and pose involving a prop, describe [how the character
@@ -40,8 +44,10 @@ occlusion across poses. Fix reversed props, floating objects and contact
 on the wrong side before approving a sample or shipping a replacement.
 
 1. Make a comparison sheet for each changed set at the same rendered size
-   and crop. Include idle, working (still and animation extremes), error,
-   sitting where supported, and supported speed variants. Include an
+   and crop. Include idle and working (still and animation extremes).
+   Check error with the dedicated pose or with the same-style idle
+   fallback and error indicator. Include sitting where supported and
+   compare standard and accelerated modes on the same pose. Include an
    unchanged reference when replacing art. Keep transparent padding intact.
 2. Draw a vertical guide at the center of the **character slot** and a
    horizontal guide through the reference eyes. Use the midpoint between
@@ -92,6 +98,8 @@ A correct final screenshot alone misses flashes.
   and remounting the header. Watch for a blank frame, ordinary art, fallback
   character, missing effect or eye-line jump. Keep the previous image and
   its alignment while the next pose loads. Avoid redundant preloads.
+  With a two-pose style, verify that no error or speed-specific WebP is
+  requested and the gallery only offers available poses.
 - Switch Fast off explicitly. Standard art must take effect without waiting
   for a timeout. Switch model, provider and thread and check that an old
   tier does not leak into an unrelated selection. Missing tier data and
