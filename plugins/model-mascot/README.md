@@ -15,7 +15,7 @@ an individual transparent WebP for the selected character and mood.
 | Style | Setting value | Poses |
 | --- | --- | --- |
 | Original (full body) | `original` (default) | Idle, animated or still working, error, sitting |
-| Manga portrait | `manga` | Idle, working, error |
+| [Manga portrait](CHARACTERS.md#manga-portraits) | `manga` | Idle, working, error |
 | Chibi sticker | `chibi` | Idle, working, error |
 | Tarot medallion | `tarot` | Idle, working, error |
 | Modern Chinese portrait | `neo-chinese` | Idle, working, error |

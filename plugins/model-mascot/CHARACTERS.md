@@ -45,14 +45,9 @@ The same principle applies to Gemini’s star and GPT’s ornamental knot.
 - For full-color anime, check the front, side and back of the hairstyle.
   Use light and shadow within the original color family. Claude’s shadows
   can deepen to burnt orange.
-- In manga portraits, use black, neutral gray and ivory for the hair and
-  clothes. Follow [Claude](assets/manga-claude.webp) for the balance of
-  ink and color. Keep one fine tapered streak in the fringe for colored
-  hair. Leave the rest of the hair neutral, including the shadows and tips.
-  Echo the streak in a signature accessory. Use gold with Grok’s crown,
-  violet with Qwen’s fan and blue with DeepSeek’s bows. Preserve those
-  accents across poses. The eyes may carry color too. The red slash
-  belongs to the background.
+- For [manga portraits](#manga-portraits), follow Claude’s ink treatment.
+  Use a small streak of the original hair color to echo the signature
+  accessory. Keep the rest of the hair neutral.
 - For chibi stickers, round the contours and amplify the expression.
   Some existing stickers keep more hair color than the ink portraits.
 - For retro cel anime, use the original hair colors, plum ink, crisp
@@ -94,6 +89,76 @@ approved idle artwork to keep face size and eye line steady across states.
 
 For DeepSeek, keep the face clean. Her determined expression and puzzled
 pause carry the joke. Retire the ink smudges and the exuberant laughing wave.
+
+## Manga portraits
+
+Use this guide for the `manga` style. [Claude](assets/manga-claude.webp)
+sets the balance of ink and color. Her orange daisies catch the eye first.
+One tapered orange stroke follows a lock of her fringe. Her full-color
+design still has copper-orange hair from roots to tips.
+
+### Ink and silhouette
+
+- Frame a bust from the highest horn, ear or curl to the upper chest.
+  Keep the proportions of the original face. Use a crisp black contour,
+  a narrow ivory rim and an angular lower edge. Leave transparent space
+  around the entire silhouette, including hands and props.
+- Group hair and clothing into black, neutral gray and ivory shapes.
+  Cut white highlights into dark hair and use solid ink shadows to separate
+  pale locks. Keep hatching fine enough to disappear cleanly at avatar size.
+- For colored hair, follow one lock of the fringe with a thin stroke of
+  the original hue. Keep the shadows, braid, side locks and tips neutral.
+  Avoid a tinted wash across the hair. Silver, white or black hair can
+  carry the accent entirely in an ornament or the eyes.
+- Keep the red slash behind the shoulders. A small red punctuation mark
+  can reinforce a reaction. Leave lightning and halos to the separate
+  [mode accessories](README.md#accessory-design).
+
+### Color references by character
+
+Each name links to the approved idle portrait. Use the same character’s
+idle image to match the face, ink balance and ornaments across states.
+
+| Idle | Hair treatment | Color cues | Other poses |
+| --- | --- | --- | --- |
+| [Claude](assets/manga-claude.webp) | Black and ivory locks, one fine orange streak | Orange daisies, amber eyes and black ribbon | [Working](assets/manga-claude-working.webp) · [Error](assets/manga-claude-error.webp) |
+| [Gemini](assets/manga-gemini.webp) | Black twin buns, violet streak | Violet star and mismatched pink and amber eyes | [Working](assets/manga-gemini-working.webp) · [Error](assets/manga-gemini-error.webp) |
+| [GPT](assets/manga-gpt.webp) | Silver-white locks, dark undersides | Lavender knot and violet eyes | [Working](assets/manga-gpt-working.webp) · [Error](assets/manga-gpt-error.webp) |
+| [Grok](assets/manga-grok.webp) | Paper-white twin tails, honey-gold streak | Gold crown, blue eyes and gold axe trim | [Working](assets/manga-grok-working.webp) · [Error](assets/manga-grok-error.webp) |
+| [Qwen](assets/manga-qwen.webp) | White braid, black folds and a violet streak | Violet flowers, tassels and folding fan | [Working](assets/manga-qwen-working.webp) · [Error](assets/manga-qwen-error.webp) |
+| [DeepSeek](assets/manga-deepseek.webp) | Black hair, sharp white glints and a cyan streak | Blue bows, eyes and whale emblem | [Working](assets/manga-deepseek-working.webp) · [Error](assets/manga-deepseek-error.webp) |
+| [Kimi](assets/manga-kimi.webp) | Silver hair with fine gray shading | Gold crescent and star dial against midnight blue | [Working](assets/manga-kimi-working.webp) · [Error](assets/manga-kimi-error.webp) |
+| [GLM](assets/manga-glm.webp) | Black hair and ears, restrained highlights | Pale bells and subtle violet eyes | [Working](assets/manga-glm-working.webp) · [Error](assets/manga-glm-error.webp) |
+| [Aina](assets/manga-aina.webp) | Pearl-white bob, fine cool shadows | Blue star pins and a violet bow | [Working](assets/manga-aina-working.webp) · [Error](assets/manga-aina-error.webp) |
+
+### Directing a set
+
+Give each character a distinct gaze, head tilt and gesture in idle.
+For work, show what holds her attention and [how she uses the prop](#how-the-character-uses-a-prop).
+For an error, show her personality even if the red punctuation is hidden.
+Qwen peers over her fan, studies it, then hides behind it. DeepSeek stays
+slightly smaller, reaching out with a pout, concentrating on her notebook
+and finally cupping her cheeks.
+
+For a color correction, keep the existing pose as the drawing reference
+and use Claude only for the ink and color balance. For a new pose, fill
+in this brief with the character’s own details.
+
+> Draw [character] as a transparent manga bust in [state]. Keep [silhouette,
+> head angle and gesture]. Use [light or dark] hair with bold black shadow
+> shapes and sharp ivory highlights. [Describe the single fringe streak
+> or leave the hair neutral.] Focus the color on [signature detail]. Keep
+> the shadows and tips neutral. [Describe gaze, grip, contact and what the
+> viewer sees of the prop.] Place the red slash behind the shoulders.
+> Finish the cutout with a fine ivory rim and an angular lower edge.
+> Keep the entire silhouette inside the square with clear space on all sides.
+
+Keep the original transparent PNG and prompt. If using a strip, leave a
+clear gap between square cells and verify the cuts before export. The
+plugin uses 512 × 512 transparent WebPs named `manga-<id>.webp`,
+`manga-<id>-working.webp` and `manga-<id>-error.webp`. Align the eyes
+to idle and compare all three at avatar size on light and dark backgrounds.
+Check the [review checklist](AGENTS.md) for framing and transitions.
 
 ## Tarot assignments
 

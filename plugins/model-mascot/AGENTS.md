@@ -6,6 +6,8 @@ affected surfaces. For shared CSS or selection changes, include every style.
 
 ## Before generating any artwork
 
+- For the `manga` style, use the [manga portrait guide](CHARACTERS.md#manga-portraits)
+  to choose the ink treatment and color accents for each character.
 - For every style and pose involving a prop, describe [how the character
   uses it](CHARACTERS.md#how-the-character-uses-a-prop) in the prompt.
   Specify what she sees and touches, how the object is supported, and
