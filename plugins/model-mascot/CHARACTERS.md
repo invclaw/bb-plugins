@@ -37,10 +37,14 @@ The same principle applies to Gemini’s star and GPT’s ornamental knot.
 - For full-color anime, check the front, side and back of the hairstyle.
   Use light and shadow within the original color family. Claude’s shadows
   can deepen to burnt orange.
-- For the ink portraits, build the hair and clothing in black, gray and
-  ivory. Give the signature ornament first claim on color. A hint of color
-  in the eyes or a fine strand is optional. The red slash is a background
-  accent. Keep the character recognizable even without it.
+- In manga portraits, use black, neutral gray and ivory for the hair and
+  clothes. Follow [Claude](assets/manga-claude.webp) for the balance of
+  ink and color. Keep one fine tapered streak in the fringe for colored
+  hair. Leave the rest of the hair neutral, including the shadows and tips.
+  Echo the streak in a signature accessory. Use gold with Grok’s crown,
+  violet with Qwen’s fan and blue with DeepSeek’s bows. Preserve those
+  accents across poses. The eyes may carry color too. The red slash
+  belongs to the background.
 - For chibi stickers, round the contours and amplify the expression.
   Some existing stickers keep more hair color than the ink portraits.
 - For retro cel anime, use the original hair colors, plum ink, crisp
