@@ -4,8 +4,13 @@ Apply these checks to new or replaced art, styles, effects, layout and selection
 Read [the supported poses and modes](README.md) first. Scope the review to the
 affected surfaces. For shared CSS or selection changes, include every style.
 
-## Before generating a batch
+## Before generating any artwork
 
+- For every style and pose involving a prop, describe [how the character
+  uses it](CHARACTERS.md#how-the-character-uses-a-prop) in the prompt.
+  Specify what she sees and touches, how the object is supported, and
+  which surfaces the camera can see. If the viewer needs to see what she
+  sees, use a side or over-the-shoulder view or stage a deliberate reveal.
 - For a new style, start with the original character design and the
   [character guide](CHARACTERS.md). Choose the palette for the style and
   invent a pose and expression that suit the character. Leave earlier
@@ -25,6 +30,11 @@ affected surfaces. For shared CSS or selection changes, include every style.
   reuse such as a portrait peeking over the bar with its idle image.
 
 ## Inspect the finished art in BB
+
+Check each interaction at full resolution and at avatar size. Trace the
+gaze and hand or tool to the intended surface. Check grip, support and
+occlusion across poses. Fix reversed props, floating objects and contact
+on the wrong side before approving a sample or shipping a replacement.
 
 1. Make a comparison sheet for each changed set at the same rendered size
    and crop. Include idle, working (still and animation extremes), error,

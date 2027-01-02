@@ -6,6 +6,21 @@ references. Keep the character’s distinguishing features and let their
 personality guide the framing, gaze, expression and gesture. Only include
 an earlier portrait as an image reference when deliberately revisiting it.
 
+## How the character uses a prop
+
+Start with the action in every style. Is she using the object herself or
+showing it to someone? Describe where she looks, what holds the object up
+and where her fingers or tool make contact. Then choose the camera angle
+and describe what the object hides. If the action is unclear, change the
+view or simplify the pose before turning the object around.
+
+- **Claude writing.** The pages face her. From the front, we see the
+  covers, spine and upper page edges. The nib disappears behind the book
+  as it touches the paper. In tarot, the sun is embossed on the cover.
+- **Gemini tapping a tablet.** The screen faces her. One hand supports
+  the tablet while the other reaches over the rim to tap the screen.
+  In tarot, the four-pointed star decorates the back facing the viewer.
+
 ## Color and identity
 
 **Choose the palette to suit the art style.** For a typical full-color
@@ -27,13 +42,6 @@ The same principle applies to Gemini’s star and GPT’s ornamental knot.
 
 ### Writing an art brief
 
-- Check the prop from the character's point of view. When a character
-  reads or writes, turn the pages toward her. In a frontal portrait the
-  viewer sees the covers, spine and upper page edges. A pen tip can
-  disappear behind the book. For a tablet, show the back and let the
-  tapping finger reach around the rim to the screen. Check that her gaze
-  and hand meet the same surface. On the tarot portraits, put Claude's
-  sun on the binding and Gemini's four-pointed star on the back plate.
 - For full-color anime, check the front, side and back of the hairstyle.
   Use light and shadow within the original color family. Claude’s shadows
   can deepen to burnt orange.
