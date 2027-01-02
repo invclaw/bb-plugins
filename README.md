@@ -6,7 +6,7 @@
 
 | Plugin / predecessor | Status | Canonical location |
 |---|---|---|
-| `acp-compat`, `acp-profile-icons`, `machine-gateway`, `model-mascot`, `remote-bridge`, `team`, `thread-status-indicators`, `todo` | Active third-party plugins | `./plugins/*` (listed in [`.bb/plugins.json`](.bb/plugins.json)) |
+| `acp-compat`, `acp-profile-icons`, `machine-gateway`, `model-mascot`, `model-routing`, `remote-bridge`, `team`, `thread-status-indicators`, `todo` | Active third-party plugins | `./plugins/*` (listed in [`.bb/plugins.json`](.bb/plugins.json)) |
 | `thread-search`, `composer-tools`, `bookmarks`, `thread-list` (`thread-list-extras`) | Retired — absorbed into `invclaw/bb` built-ins (`plugin-succession.json`); directories removed here | `invclaw/bb` |
 | `acp-extensions` (`provider-acp`), `file-download` | Retired — absorbed into `invclaw/bb` built-ins; directories removed here | `invclaw/bb` |
 

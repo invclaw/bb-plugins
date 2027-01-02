@@ -34,6 +34,10 @@
     {
       "name": "thread-status-indicators",
       "source": "./plugins/thread-status-indicators"
+    },
+    {
+      "name": "model-routing",
+      "source": "./plugins/model-routing"
     }
   ]
 }

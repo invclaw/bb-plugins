@@ -40,6 +40,26 @@
       }
     },
     {
+      "id": "model-routing",
+      "displayName": "Model Routing",
+      "description": "View and adjust bb-dispatch model routing weights, tiers, and cooldowns from the sidebar footer.",
+      "icon": {
+        "url": "./plugins/model-routing/assets/icon.svg"
+      },
+      "category": "agents-and-providers",
+      "author": {
+        "name": "invclaw",
+        "github": "invclaw"
+      },
+      "source": {
+        "git": {
+          "url": "https://github.com/invclaw/bb-plugins.git",
+          "subdir": "plugins/model-routing",
+          "ref": "main"
+        }
+      }
+    },
+    {
       "id": "model-mascot",
       "displayName": "AI 娘 (Model Mascot)",
       "description": "Full-body, manga, chibi, tarot, modern Chinese and retro cel mascots for the selected model.",

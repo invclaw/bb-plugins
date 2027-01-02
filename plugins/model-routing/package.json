@@ -1,0 +1,60 @@
+{
+  "name": "bb-plugin-model-routing",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "description": "View and adjust bb-dispatch model routing weights, tiers, and cooldowns from the sidebar footer.",
+  "license": "MIT",
+  "author": "invclaw",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/invclaw/bb-plugins.git",
+    "directory": "plugins/model-routing"
+  },
+  "homepage": "https://github.com/invclaw/bb-plugins/tree/main/plugins/model-routing",
+  "bugs": {
+    "url": "https://github.com/invclaw/bb-plugins/issues"
+  },
+  "engines": {
+    "bbPluginSdk": ">=0.6.75 <0.7.0"
+  },
+  "bb": {
+    "name": "Model Routing",
+    "description": "View and adjust bb-dispatch model routing weights, tiers, and cooldowns from the sidebar footer.",
+    "branding": {
+      "icon": "./assets/icon.svg",
+      "experimental_icons": {
+        "routing": "./assets/icon.svg"
+      }
+    },
+    "server": "./server.ts",
+    "app": "./app.tsx",
+    "skills": [
+      "skills"
+    ]
+  },
+  "scripts": {
+    "build": "bb plugin build .",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test *.test.ts"
+  },
+  "dependencies": {
+    "@get-bb/plugin-sdk": "https://github.com/hxy91819/bb/releases/download/fork-v0.52.0-20261220.1/bb-plugin-sdk-fork-v0.52.0-20261220.1.tgz",
+    "yaml": "^2.7.0",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.12",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "better-sqlite3": "^12.0.0",
+    "cron-parser": "^5.5.0",
+    "hono": "^4.13.16",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "sonner": "^1.7.4",
+    "tsx": "^4.20.0",
+    "typescript": "^5.7.0"
+  }
+}
