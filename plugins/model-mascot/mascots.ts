@@ -172,7 +172,7 @@ export function depthEffect(
 export const MASCOT_SIZES = ["compact", "medium", "large"] as const;
 export type MascotSize = (typeof MASCOT_SIZES)[number];
 
-export const PORTRAIT_STYLES = ["manga", "chibi", "tarot", "neo-chinese"] as const;
+export const PORTRAIT_STYLES = ["manga", "chibi", "tarot", "neo-chinese", "retro-cel"] as const;
 export type MascotStyle = "original" | (typeof PORTRAIT_STYLES)[number];
 
 export function readMascotStyle(value: unknown): MascotStyle {

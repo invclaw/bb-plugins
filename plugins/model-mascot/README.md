@@ -19,6 +19,7 @@ an individual transparent WebP for the selected character and mood.
 | Chibi sticker | `chibi` | Idle, working, error |
 | Tarot medallion | `tarot` | Idle, working, error |
 | Modern Chinese portrait | `neo-chinese` | Idle, working, error |
+| Retro cel anime | `retro-cel` | Idle, working, error |
 
 Portraits use a gentle breathing effect while working and peek over the
 project bar with the idle portrait for the sitting easter egg. Fast and
@@ -28,7 +29,7 @@ animation or requesting reduced motion keeps the arcs still. The original
 full-body style keeps its animated WebPs and awakened artwork.
 
 From the CLI, use `bb plugin config model-mascot set mascotStyle tarot`.
-Substitute any setting value in the table, including `neo-chinese`.
+Substitute any setting value in the table, including `retro-cel`.
 Inspect the active value with `bb plugin config model-mascot --json`.
 
 ## Fast mode
@@ -63,6 +64,7 @@ motion, then match the portrait’s line weight, silhouette and palette.
 | Chibi | Rounded bolts with a cream sticker edge and a star tip | Thick gold ring with four-point stars |
 | Tarot | Gold lightning with a star tip above the miniature | Midnight blue and gold orbit with compass stars |
 | Modern Chinese | Jade-edged lightning with a cloud curl | Jade ring with gold rims and paired clouds |
+| Retro cel anime | Yellow bolt with coral shadows and plum outlines | Pink and gold ring with four-point stars |
 
 For portraits, [the accessories](accessories.tsx) share the character’s
 square. Leave the face and eye line fixed. Let the rear arcs disappear

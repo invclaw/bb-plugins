@@ -46,6 +46,30 @@ function FramedHalo({ tarot }: { tarot: boolean }) {
   );
 }
 
+function CelHalo() {
+  return (
+    <g transform="translate(50 48)" stroke="#392048">
+      <circle r="44" strokeWidth="6" />
+      <circle r="44" stroke="#f094b7" strokeWidth="4" />
+      <circle r="45" stroke="#fff19c" strokeWidth="2" />
+      <circle
+        className="mm-orbit"
+        r="44"
+        pathLength="100"
+        stroke="#fffde5"
+        strokeWidth="3"
+        strokeDasharray="7 1 1 1 2 13"
+      />
+      {[-1, 1].map((side) => (
+        <g key={side} transform={`translate(${side * 40} -18)`} strokeLinejoin="round">
+          <path d="M0-11 2-2 8 0 2 2 0 11-2 2-8 0-2-2Z" fill="#ffdb5a" strokeWidth="1.4" />
+          <path d="M0-6 1-1 5 0 1 1 0 6-1 1-5 0-1-1Z" fill="#fffde5" stroke="none" />
+        </g>
+      ))}
+    </g>
+  );
+}
+
 function PortraitHalo({
   style,
   animate,
@@ -66,7 +90,9 @@ function PortraitHalo({
       viewBox="0 0 100 100"
       fill="none"
     >
-      {style === "tarot" || style === "neo-chinese" ? (
+      {style === "retro-cel" ? (
+        <CelHalo />
+      ) : style === "tarot" || style === "neo-chinese" ? (
         <FramedHalo tarot={style === "tarot"} />
       ) : (
         <g transform="translate(50 47)">

@@ -50,6 +50,7 @@ export default function plugin(bb: BbPluginApi) {
         chibi: "Chibi sticker",
         tarot: "Tarot medallion",
         "neo-chinese": "Modern Chinese portrait",
+        "retro-cel": "Retro cel anime",
       },
       default: "original",
     },

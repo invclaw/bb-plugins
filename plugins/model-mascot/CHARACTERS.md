@@ -36,6 +36,10 @@ The same principle applies to Gemini’s star and GPT’s ornamental knot.
   accent. Keep the character recognizable even without it.
 - For chibi stickers, round the contours and amplify the expression.
   Some existing stickers keep more hair color than the ink portraits.
+- For retro cel anime, use the original hair colors, plum ink, crisp
+  two-tone shadows and a broken band of light across the bangs. Let a
+  small movement tell the story. GPT closes her eyes to listen to the
+  wind, Gemini studies a star tile and Claude pauses over an open book.
 - For a modern Chinese interpretation, use silk, frog closures, embroidery
   and jade. Keep GPT’s dragon and cloud embroidery, Claude’s daisy shawl
   and DeepSeek’s porcelain waves and whale. A full-color rendition can

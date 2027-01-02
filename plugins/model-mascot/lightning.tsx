@@ -86,6 +86,19 @@ export function Lightning({
           >
             {tarot || style === "neo-chinese" ? (
               <GiltBolt path={path} tarot={tarot} front={layer === "front"} />
+            ) : style === "retro-cel" ? (
+              <g stroke="#392048">
+                <path d={shape} fill="#fa805b" strokeWidth="1.6" />
+                <path d={core} fill="none" stroke="#ffef70" strokeWidth="2.7" />
+                <path d={core} fill="none" stroke="#ffffdc" strokeWidth="1" />
+                {layer === "front" && (
+                  <path
+                    d="M92 50 94 58 99 60 94 62 92 70 90 62 85 60 90 58Z"
+                    fill="#fff49b"
+                    strokeWidth="1.2"
+                  />
+                )}
+              </g>
             ) : style === "chibi" ? (
               <g fill="none" strokeLinecap="round">
                 <path d={core} stroke="#fff7e8" strokeWidth="7.5" />
