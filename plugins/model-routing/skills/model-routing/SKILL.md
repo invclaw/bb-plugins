@@ -17,6 +17,8 @@ The `model-routing` plugin reads and updates the `bb-dispatch` YAML configuratio
   Shortcut to set a candidate's weight to `0`.
 - `bb model-routing sync <from-tier> <to-tier> [--no-validate] [--json]`
   Copy one tier's routing mode and candidate weights/list to another tier (for example `bb model-routing sync medium complex`).
+- `bb model-routing add <tier> <alias> --provider <id> --model <model> [--reasoning <level>] [--weight <n>] [--sync-tier <tier>] [--no-validate] [--json]`
+  Create or update an agent route in `agents.<alias>` and add it to the target tier.
 - `bb model-routing undo [--json]`
   Restore the previous `config.yaml` saved by this plugin.
 

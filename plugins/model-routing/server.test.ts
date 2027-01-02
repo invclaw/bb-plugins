@@ -325,6 +325,35 @@ test("CLI status, set-weight, pause, sync, and undo operate on config.yaml", asy
 
     const undoRes = await harness.behavior.runCli(["undo"]);
     assert.equal(undoRes.exitCode, 0, undoRes.stderr);
+
+    // Add a brand-new provider/model candidate via CLI add command.
+    const addRes = await harness.behavior.runCli([
+      "add",
+      "medium",
+      "codexd",
+      "--provider",
+      "codex-d",
+      "--model",
+      "gpt-6.3-astra",
+      "--reasoning",
+      "medium",
+      "--weight",
+      "3",
+      "--sync-tier",
+      "complex",
+      "--no-validate",
+    ]);
+    assert.equal(addRes.exitCode, 0, addRes.stderr);
+
+    const withNew = (await harness.behavior.callRpc("getSnapshot", null)) as RoutingSnapshot;
+    const mediumNew = withNew.tiers.find((t) => t.tier === "medium");
+    const complexNew = withNew.tiers.find((t) => t.tier === "complex");
+    const addedMedium = mediumNew?.candidates.find((c) => c.alias === "codexd");
+    const addedComplex = complexNew?.candidates.find((c) => c.alias === "codexd");
+    assert.equal(addedMedium?.provider, "codex-d");
+    assert.equal(addedMedium?.model, "gpt-6.3-astra");
+    assert.equal(addedMedium?.weight, 3);
+    assert.equal(addedComplex?.weight, 3);
   } finally {
     await harness.lifecycle.dispose();
     await fixture.cleanup();

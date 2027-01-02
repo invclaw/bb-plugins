@@ -500,35 +500,156 @@ export const panelStyles = `
   color: var(--muted-foreground);
 }
 
-.mr-add-row {
+.mr-add-section {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 6px;
 }
-.mr-add-select {
-  flex: 1;
-  min-width: 0;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: 6px;
-  border: 1px dashed var(--mr-line);
-  background: var(--background);
-  color: var(--foreground);
-  font-size: 11px;
+.mr-quick-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
 }
-.mr-add-btn {
-  flex-shrink: 0;
-  height: 28px;
-  padding: 0 9px;
+.mr-quick-label {
+  font-size: 10px;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+.mr-quick-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 99px;
+  border: 1px solid var(--mr-line);
+  background: var(--mr-card);
+  color: var(--foreground);
+  font-size: 10.5px;
+  white-space: nowrap;
+  transition: border-color 0.14s, background 0.14s;
+}
+.mr-quick-chip:hover:enabled {
+  border-color: var(--primary);
+  background: var(--sidebar-accent, var(--muted));
+}
+.mr-add-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px dashed var(--mr-line);
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 500;
+  transition: border-color 0.14s, color 0.14s, background 0.14s;
+}
+.mr-add-trigger:hover:enabled {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--primary) 50%, var(--border));
+  color: var(--foreground);
+  background: var(--mr-card);
+}
+
+.mr-add-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--primary) 35%, var(--border));
+  background: var(--mr-card);
+}
+.mr-add-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.mr-add-card-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+.mr-picker-host {
+  width: 100%;
+  min-width: 0;
+}
+.mr-popover .mr-bb-picker {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  justify-content: space-between;
+  height: auto;
+  min-height: 30px;
+  padding: 4px 8px;
   border-radius: 6px;
   border: 1px solid var(--mr-line);
   background: var(--background);
   color: var(--foreground);
-  font-size: 11px;
-  font-weight: 500;
+  font-size: 11.5px;
+  line-height: 1.35;
 }
-.mr-add-btn:hover:enabled {
-  border-color: var(--primary);
+.mr-popover .mr-bb-picker:hover {
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+  background: var(--background);
+}
+.mr-popover .mr-bb-picker > span {
+  min-width: 0;
+  flex: 1;
+}
+.mr-add-fields {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+.mr-field {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.mr-field--weight {
+  flex: 0 0 auto;
+}
+.mr-field-label {
+  font-size: 10px;
+  color: var(--muted-foreground);
+}
+/* Keep touch-editable text input >= 16px to prevent iOS Safari focus zoom. */
+.mr-alias-input {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid var(--mr-line);
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 16px;
+  line-height: 1.2;
+}
+.mr-add-hint {
+  font-size: 10.5px;
+  color: var(--muted-foreground);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.mr-add-hint[data-tone="warn"] {
+  color: var(--mr-warn-text);
+}
+.mr-add-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
 }
 
 .mr-alert {
@@ -604,9 +725,12 @@ export const panelStyles = `
   .mr-icon-btn { width: 34px; height: 34px; }
   .mr-step-btn { width: 30px; height: 34px; }
   .mr-weight-input { width: 42px; height: 34px; }
+  .mr-alias-input { height: 34px; }
   .mr-mini-btn { width: 30px; height: 30px; }
-  .mr-mode-select, .mr-add-select { font-size: 16px; height: 36px; }
-  .mr-add-btn, .mr-btn { height: 34px; }
+  .mr-mode-select { font-size: 16px; height: 36px; }
+  .mr-popover .mr-bb-picker { min-height: 36px; }
+  .mr-add-trigger, .mr-btn { height: 34px; }
+  .mr-quick-chip { height: 28px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mr-popover *, .mr-popover *::before, .mr-popover *::after {

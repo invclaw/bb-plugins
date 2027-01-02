@@ -191,6 +191,52 @@ describe("applyTierUpdatesToYaml", () => {
       { alias: "agy", weight: 3 },
     ]);
   });
+
+  it("creates new agents and updates existing agent routes while preserving sibling routes", () => {
+    const next = applyTierUpdatesToYaml(
+      SAMPLE_YAML,
+      [
+        {
+          tier: "medium",
+          mode: "weighted-load-balance",
+          candidates: [
+            { alias: "codex", weight: 2 },
+            { alias: "codexd", weight: 3 },
+            { alias: "pi", weight: 6 },
+          ],
+        },
+      ],
+      [
+        {
+          alias: "codexd",
+          provider: "codex-d",
+          tier: "medium",
+          model: "gpt-6.3-astra",
+          reasoning: "medium",
+        },
+        {
+          alias: "pi",
+          provider: "pi",
+          tier: "medium",
+          model: "anthropic/claude-opus-5-6",
+          reasoning: "high",
+        },
+      ],
+    );
+
+    assert.match(next, /^# User routing config/m);
+    const reparsed = parseRoutingConfig(next);
+    assert.equal(reparsed.agents.codexd?.provider, "codex-d");
+    assert.deepEqual(reparsed.agents.codexd?.routes.medium, {
+      model: "gpt-6.3-astra",
+      reasoning: "medium",
+    });
+    // Existing pi complex and simple routes stay intact while medium updated.
+    assert.equal(reparsed.agents.pi?.routes.medium?.model, "anthropic/claude-opus-5-6");
+    assert.equal(reparsed.agents.pi?.routes.medium?.reasoning, "high");
+    assert.equal(reparsed.agents.pi?.routes.complex?.model, "anthropic/claude-opus-5-6");
+    assert.equal(reparsed.agents.pi?.routes.simple?.model, "magpie/grok/grok-4.7");
+  });
 });
 
 describe("validateTierUpdate", () => {

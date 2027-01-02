@@ -10,6 +10,7 @@ import {
 import {
   ROUTING_TIERS,
   routingRpcContract,
+  type AgentRouteUpsert,
   type DryRunTierResult,
   type RoutingSnapshot,
   type RoutingTier,
@@ -22,6 +23,7 @@ import {
   buildRoutingSnapshot,
   expandHomePath,
   hashConfigContent,
+  mergeAgentUpserts,
   normalizeWeight,
   parseRoutingConfig,
   readActiveOverlays,
@@ -215,6 +217,7 @@ export default function plugin(bb: BbPluginApi) {
   async function saveTiersImpl(params: {
     expectedHash: string | null;
     tiers: TierUpdate[];
+    agentUpserts?: AgentRouteUpsert[];
     validateDryRun?: boolean;
     signal?: AbortSignal;
   }): Promise<SaveTiersResult> {
@@ -259,8 +262,11 @@ export default function plugin(bb: BbPluginApi) {
       };
     }
 
+    const agentUpserts = params.agentUpserts ?? [];
+    const effectiveAgents = mergeAgentUpserts(parsed.agents, agentUpserts);
+
     for (const update of params.tiers) {
-      const validationError = validateTierUpdate(update, parsed.agents);
+      const validationError = validateTierUpdate(update, effectiveAgents);
       if (validationError) {
         const snapshot = await loadSnapshot(paths);
         return {
@@ -275,7 +281,7 @@ export default function plugin(bb: BbPluginApi) {
 
     let nextYaml: string;
     try {
-      nextYaml = applyTierUpdatesToYaml(currentYaml, params.tiers);
+      nextYaml = applyTierUpdatesToYaml(currentYaml, params.tiers, agentUpserts);
     } catch (err) {
       const snapshot = await loadSnapshot(paths);
       return {
@@ -705,6 +711,131 @@ export default function plugin(bb: BbPluginApi) {
               return { exitCode: 0, stdout: `${JSON.stringify(result, null, 2)}\n` };
             }
             return { exitCode: 0, stdout: `Synced ${from} -> ${to}.\n` };
+          },
+        }),
+        add: cliCommand({
+          summary: "Add or update an agent route and include it in a tier",
+          positionals: [
+            { name: "tier", description: "Target tier (simple|medium|complex|advisor)", required: true },
+            { name: "alias", description: "Agent alias to create or update", required: true },
+          ],
+          options: {
+            provider: {
+              type: "string",
+              required: true,
+              description: "BB provider ID (for example codex-c, pi, acp-agy)",
+            },
+            model: {
+              type: "string",
+              required: true,
+              description: "Model ID from the provider catalog",
+            },
+            reasoning: {
+              type: "string",
+              description: "Optional reasoning level",
+            },
+            weight: {
+              type: "string",
+              default: "1",
+              description: "Initial weight for weighted-load-balance tiers (default 1)",
+            },
+            "sync-tier": {
+              type: "enum",
+              values: [...ROUTING_TIERS],
+              description: "Also add the candidate and route to another tier",
+            },
+            "no-validate": {
+              type: "boolean",
+              description: "Skip bb-dispatch --dry-run validation",
+            },
+            json: {
+              type: "boolean",
+              description: "Emit machine-readable JSON",
+            },
+          },
+          async run({ positionals, options }, ctx) {
+            const tier = positionals.tier as RoutingTier;
+            if (!(ROUTING_TIERS as readonly string[]).includes(tier)) {
+              throw new PluginCliError(`Unknown tier: ${positionals.tier}`, {
+                code: "invalid_tier",
+                hint: `Use one of: ${ROUTING_TIERS.join(", ")}`,
+              });
+            }
+            const alias = positionals.alias.trim();
+            if (!/^[a-zA-Z0-9._-]{1,64}$/u.test(alias)) {
+              throw new PluginCliError(`Invalid alias: ${alias}`, {
+                code: "invalid_alias",
+                hint: "Alias must use letters, digits, dots, underscores, or hyphens.",
+              });
+            }
+            const rawWeight = Number(options.weight);
+            if (!Number.isFinite(rawWeight) || rawWeight < 0) {
+              throw new PluginCliError(`Invalid weight: ${options.weight}`, {
+                code: "invalid_weight",
+              });
+            }
+            const weight = normalizeWeight(rawWeight);
+            const snapshot = await loadSnapshot();
+            if (!snapshot.configExists || snapshot.configError) {
+              throw new PluginCliError(
+                snapshot.configError ?? `Config not found: ${snapshot.configPath}`,
+                { code: "config_unavailable" },
+              );
+            }
+
+            const targetTiers: RoutingTier[] = [tier];
+            const syncTier = options["sync-tier"] as RoutingTier | undefined;
+            if (syncTier && syncTier !== tier) targetTiers.push(syncTier);
+
+            const agentUpserts: AgentRouteUpsert[] = targetTiers.map((target) => ({
+              alias,
+              provider: options.provider,
+              tier: target,
+              model: options.model,
+              reasoning: options.reasoning ?? null,
+            }));
+
+            const updates: TierUpdate[] = targetTiers.map((target) => {
+              const current = snapshot.tiers.find((t) => t.tier === target);
+              const mode = current?.mode ?? "weighted-load-balance";
+              const existing = current?.candidates.map((c) => ({
+                alias: c.alias,
+                weight: c.weight,
+              })) ?? [];
+              const idx = existing.findIndex((c) => c.alias === alias);
+              if (idx >= 0) {
+                existing[idx] = {
+                  alias,
+                  weight: mode === "weighted-load-balance" ? weight : 1,
+                };
+              } else {
+                existing.push({
+                  alias,
+                  weight: mode === "weighted-load-balance" ? weight : 1,
+                });
+              }
+              return { tier: target, mode, candidates: existing };
+            });
+
+            const result = await saveTiersImpl({
+              expectedHash: snapshot.configHash,
+              tiers: updates,
+              agentUpserts,
+              validateDryRun: options["no-validate"] ? false : undefined,
+              signal: ctx.signal,
+            });
+            if (!result.ok) {
+              throw new PluginCliError(result.error ?? "Failed to add candidate", {
+                code: result.conflict ? "config_conflict" : "save_failed",
+              });
+            }
+            if (options.json) {
+              return { exitCode: 0, stdout: `${JSON.stringify(result, null, 2)}\n` };
+            }
+            return {
+              exitCode: 0,
+              stdout: `Added ${alias} (${options.provider}/${options.model}) to ${targetTiers.join(", ")}.\n`,
+            };
           },
         }),
         undo: cliCommand({

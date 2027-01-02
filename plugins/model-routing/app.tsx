@@ -9,12 +9,16 @@ import {
 import { toast } from "sonner";
 import {
   definePluginApp,
+  experimental_ProviderModelPicker as ProviderModelPicker,
   experimental_usePluginId,
+  experimental_useProviders,
   useBbNavigate,
   useRealtime,
   useRpc,
+  type ExperimentalProviderModelPickerValue,
 } from "@get-bb/plugin-sdk/app";
 import type {
+  AgentRouteUpsert,
   AvailableAgentView,
   CandidateView,
   RoutingMode,
@@ -56,6 +60,11 @@ const PALETTE = [
   "#f97316",
   "#6366f1",
 ] as const;
+
+const NESTED_OVERLAY_SELECTOR =
+  '[data-radix-popper-content-wrapper], [data-slot="popover-content"], [data-slot="drawer-content"], [data-vaul-drawer], [role="dialog"], [role="listbox"]';
+
+const ALIAS_RE = /^[a-zA-Z0-9._-]{1,64}$/u;
 
 const STYLE_ATTR = "data-model-routing-styles";
 const injectedDocs = new WeakMap<Document, string>();
@@ -117,6 +126,68 @@ function formatPercent(weight: number, total: number): string {
     : `${Math.round(pct)}%`;
 }
 
+function slugifyToken(raw: string): string {
+  return raw
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]+/gu, "-")
+    .replace(/^[-._]+|[-._]+$/gu, "")
+    .slice(0, 24);
+}
+
+function baseAliasForProvider(providerId: string): string {
+  const stripped = providerId.replace(/^acp-/u, "").replace(/-sdk$/u, "");
+  if (stripped === "claude-code") return "claude";
+  if (/^codex-[a-z0-9]$/u.test(stripped)) {
+    return stripped.replace("-", "");
+  }
+  return slugifyToken(stripped) || "agent";
+}
+
+function suggestAliasForSelection(params: {
+  providerId: string;
+  model: string;
+  presentAliases: ReadonlySet<string>;
+  allKnownMeta: ReadonlyMap<string, CandidateView | AvailableAgentView>;
+}): { alias: string; kind: "reuse" | "update" | "create" } {
+  const { providerId, model, presentAliases, allKnownMeta } = params;
+
+  // 1. Prefer an unused existing alias with the exact provider and model.
+  for (const [alias, info] of allKnownMeta.entries()) {
+    if (presentAliases.has(alias)) continue;
+    if (info.provider === providerId && info.model === model) {
+      return { alias, kind: "reuse" };
+    }
+  }
+
+  // 2. Otherwise prefer an unused existing alias on the same provider.
+  for (const [alias, info] of allKnownMeta.entries()) {
+    if (presentAliases.has(alias)) continue;
+    if (info.provider === providerId) {
+      return { alias, kind: "update" };
+    }
+  }
+
+  // 3. Otherwise derive a fresh alias that does not collide with existing agents.
+  const base = baseAliasForProvider(providerId);
+  if (!allKnownMeta.has(base)) {
+    return { alias: base, kind: "create" };
+  }
+
+  const modelPart = slugifyToken(shortModelName(model).split(/[-_]/u)[0] ?? "");
+  const withModel = modelPart ? `${base}-${modelPart}` : `${base}-alt`;
+  if (!allKnownMeta.has(withModel)) {
+    return { alias: withModel, kind: "create" };
+  }
+
+  for (let i = 2; i <= 99; i += 1) {
+    const candidate = `${base}-${i}`;
+    if (!allKnownMeta.has(candidate)) {
+      return { alias: candidate, kind: "create" };
+    }
+  }
+  return { alias: `${base}-new`, kind: "create" };
+}
+
 interface DraftCandidate {
   alias: string;
   weight: number;
@@ -134,7 +205,9 @@ function buildDraftFromSnapshot(snapshot: RoutingSnapshot): DraftMap {
   for (const tier of TIER_ORDER) {
     const view = snapshot.tiers.find((item) => item.tier === tier);
     draft[tier] = {
-      mode: view?.mode ?? (tier === "advisor" ? "load-balance" : "weighted-load-balance"),
+      mode:
+        view?.mode ??
+        (tier === "advisor" ? "load-balance" : "weighted-load-balance"),
       candidates: (view?.candidates ?? []).map((c) => ({
         alias: c.alias,
         weight: c.weight,
@@ -161,6 +234,14 @@ function roundWeight(value: number): number {
   return Number.isInteger(rounded) ? Math.trunc(rounded) : rounded;
 }
 
+function isInsideNestedOverlay(path: EventTarget[]): boolean {
+  return path.some(
+    (node) =>
+      node instanceof Element &&
+      Boolean(node.closest?.(NESTED_OVERLAY_SELECTOR)),
+  );
+}
+
 function Glyph({
   name,
   spinning = false,
@@ -176,7 +257,8 @@ function Glyph({
     | "play"
     | "remove"
     | "up"
-    | "down";
+    | "down"
+    | "plus";
   spinning?: boolean;
   className?: string;
 }) {
@@ -222,6 +304,7 @@ function Glyph({
     remove: <path d="M18 6 6 18M6 6l12 12" />,
     up: <path d="m18 15-6-6-6 6" />,
     down: <path d="m6 9 6 6 6-6" />,
+    plus: <path d="M12 5v14M5 12h14" />,
   };
   return (
     <svg
@@ -244,6 +327,7 @@ function RoutingPopover({ dismiss }: { dismiss(): void }) {
   const pluginId = experimental_usePluginId();
   const navigate = useBbNavigate();
   const rpc = useRpc<typeof routingRpcContract>();
+  const { providers: bbProviders } = experimental_useProviders();
 
   useLayoutEffect(() => {
     ensureStyles(
@@ -252,15 +336,25 @@ function RoutingPopover({ dismiss }: { dismiss(): void }) {
     );
   }, []);
 
-  // Dismiss when clicking outside the popover without fighting BB's trigger toggle.
+  // Dismiss when clicking outside the popover without interfering with BB's
+  // portaled ProviderModelPicker popover/drawer or trigger toggle.
   useEffect(() => {
     const panel = panelRef.current;
     if (!panel) return;
     const owner = panel.ownerDocument;
     let disposed = false;
     let restoreOutsideFocus: HTMLElement | null = null;
+    let pointerDownInNestedOverlay = false;
+
+    const onPointerDown = (event: PointerEvent) => {
+      pointerDownInNestedOverlay = isInsideNestedOverlay(event.composedPath());
+    };
     const onOutsideClick = (event: MouseEvent) => {
-      if (event.button !== 0 || event.composedPath().includes(panel)) return;
+      const wasNested = pointerDownInNestedOverlay;
+      pointerDownInNestedOverlay = false;
+      if (event.button !== 0 || wasNested) return;
+      const path = event.composedPath();
+      if (path.includes(panel) || isInsideNestedOverlay(path)) return;
       queueMicrotask(() => {
         if (disposed || !panel.isConnected) return;
         const focused = owner.activeElement;
@@ -276,6 +370,7 @@ function RoutingPopover({ dismiss }: { dismiss(): void }) {
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
+      if (owner.querySelector(NESTED_OVERLAY_SELECTOR)) return;
       const target = event.target;
       if (
         target instanceof HTMLInputElement ||
@@ -286,10 +381,12 @@ function RoutingPopover({ dismiss }: { dismiss(): void }) {
       }
       dismiss();
     };
+    owner.addEventListener("pointerdown", onPointerDown, true);
     owner.addEventListener("click", onOutsideClick, true);
     owner.addEventListener("keydown", onKeyDown);
     return () => {
       disposed = true;
+      owner.removeEventListener("pointerdown", onPointerDown, true);
       owner.removeEventListener("click", onOutsideClick, true);
       owner.removeEventListener("keydown", onKeyDown);
       if (restoreOutsideFocus?.isConnected) {
@@ -314,6 +411,7 @@ function RoutingPopover({ dismiss }: { dismiss(): void }) {
   const selectTier = useCallback(
     (tier: RoutingTier) => {
       setActiveTier(tier);
+      setAddOpen(false);
       try {
         window.localStorage.setItem(storageKey, tier);
       } catch {
@@ -325,13 +423,26 @@ function RoutingPopover({ dismiss }: { dismiss(): void }) {
 
   const [snapshot, setSnapshot] = useState<RoutingSnapshot | null>(null);
   const [draft, setDraft] = useState<DraftMap | null>(null);
+  const [pendingUpserts, setPendingUpserts] = useState<AgentRouteUpsert[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [linkMediumComplex, setLinkMediumComplex] = useState(false);
-  const [selectedToAdd, setSelectedToAdd] = useState("");
   const [nowMs, setNowMs] = useState(Date.now);
+
+  // Add-from-BB-agent-list drawer state.
+  const [addOpen, setAddOpen] = useState(false);
+  const [pickerValue, setPickerValue] =
+    useState<ExperimentalProviderModelPickerValue>({
+      providerId: "",
+      model: "",
+      reasoningLevel: "medium",
+    });
+  const [addAlias, setAddAlias] = useState("");
+  const [aliasManuallyEdited, setAliasManuallyEdited] = useState(false);
+  const [addWeight, setAddWeight] = useState(1);
+
   const rememberedWeightsRef = useRef<Map<string, number>>(new Map());
   const dirtyRef = useRef(false);
 
@@ -347,8 +458,17 @@ function RoutingPopover({ dismiss }: { dismiss(): void }) {
 
   const dirtyTiers = useMemo(() => {
     if (!draft || !savedDraft) return [] as RoutingTier[];
-    return TIER_ORDER.filter((tier) => !isTierDraftEqual(draft[tier], savedDraft[tier]));
-  }, [draft, savedDraft]);
+    const set = new Set<RoutingTier>();
+    for (const tier of TIER_ORDER) {
+      if (!isTierDraftEqual(draft[tier], savedDraft[tier])) {
+        set.add(tier);
+      }
+    }
+    for (const upsert of pendingUpserts) {
+      set.add(upsert.tier);
+    }
+    return TIER_ORDER.filter((tier) => set.has(tier));
+  }, [draft, pendingUpserts, savedDraft]);
 
   const isDirty = dirtyTiers.length > 0;
   dirtyRef.current = isDirty;
@@ -363,11 +483,16 @@ function RoutingPopover({ dismiss }: { dismiss(): void }) {
         const nextDraft = buildDraftFromSnapshot(next);
         if (options?.resetDraft || !dirtyRef.current) {
           setDraft(nextDraft);
+          setPendingUpserts([]);
           setSaveError(null);
-          setLinkMediumComplex(isTierDraftEqual(nextDraft.medium, nextDraft.complex));
+          setLinkMediumComplex(
+            isTierDraftEqual(nextDraft.medium, nextDraft.complex),
+          );
         }
       } catch (err) {
-        setLoadError(err instanceof Error ? err.message : "读取模型派发配置失败");
+        setLoadError(
+          err instanceof Error ? err.message : "读取模型派发配置失败",
+        );
       } finally {
         setLoading(false);
       }
@@ -385,7 +510,7 @@ function RoutingPopover({ dismiss }: { dismiss(): void }) {
     }
   });
 
-  // Lookup map for agent metadata per tier from the latest snapshot.
+  // Effective agent metadata per tier = snapshot agents + unsaved BB picker upserts.
   const agentInfoByTier = useMemo(() => {
     const map = new Map<
       RoutingTier,
@@ -398,10 +523,43 @@ function RoutingPopover({ dismiss }: { dismiss(): void }) {
       for (const a of tierView.availableAgents) inner.set(a.alias, a);
       map.set(tierView.tier, inner);
     }
+    for (const upsert of pendingUpserts) {
+      const inner = map.get(upsert.tier);
+      if (!inner) continue;
+      const prev = inner.get(upsert.alias);
+      inner.set(upsert.alias, {
+        alias: upsert.alias,
+        provider: upsert.provider,
+        model: upsert.model,
+        reasoning: upsert.reasoning ?? null,
+        routeSource: "tier",
+        cooldown: prev?.cooldown ?? null,
+      });
+    }
     return map;
-  }, [snapshot]);
+  }, [pendingUpserts, snapshot]);
 
   const currentDraft = draft?.[activeTier] ?? null;
+  const currentMetaMap = agentInfoByTier.get(activeTier);
+
+  const quickExistingAgents = useMemo(() => {
+    if (!currentMetaMap || !currentDraft) return [] as AvailableAgentView[];
+    const present = new Set(currentDraft.candidates.map((c) => c.alias));
+    const list: AvailableAgentView[] = [];
+    for (const [alias, info] of currentMetaMap.entries()) {
+      if (present.has(alias)) continue;
+      if (info.routeSource === "missing") continue;
+      list.push({
+        alias,
+        provider: info.provider,
+        model: info.model,
+        reasoning: info.reasoning,
+        routeSource: info.routeSource,
+        cooldown: info.cooldown,
+      });
+    }
+    return list.sort((a, b) => a.alias.localeCompare(b.alias));
+  }, [currentDraft, currentMetaMap]);
 
   const mutateTier = useCallback(
     (tier: RoutingTier, updater: (prev: TierDraft) => TierDraft) => {
@@ -455,12 +613,23 @@ function RoutingPopover({ dismiss }: { dismiss(): void }) {
 
   const handleRemoveCandidate = useCallback(
     (alias: string) => {
+      const affectedTiers: RoutingTier[] =
+        linkMediumComplex &&
+        (activeTier === "medium" || activeTier === "complex")
+          ? ["medium", "complex"]
+          : [activeTier];
       mutateTier(activeTier, (prev) => ({
         ...prev,
         candidates: prev.candidates.filter((c) => c.alias !== alias),
       }));
+      setPendingUpserts((prev) =>
+        prev.filter(
+          (item) =>
+            !(item.alias === alias && affectedTiers.includes(item.tier)),
+        ),
+      );
     },
-    [activeTier, mutateTier],
+    [activeTier, linkMediumComplex, mutateTier],
   );
 
   const handleMoveCandidate = useCallback(
@@ -493,18 +662,216 @@ function RoutingPopover({ dismiss }: { dismiss(): void }) {
     [activeTier, mutateTier],
   );
 
-  const handleAddCandidate = useCallback(() => {
-    if (!selectedToAdd) return;
-    const alias = selectedToAdd;
-    setSelectedToAdd("");
+  const handleQuickAddExisting = useCallback(
+    (alias: string) => {
+      mutateTier(activeTier, (prev) => {
+        if (prev.candidates.some((c) => c.alias === alias)) return prev;
+        return {
+          ...prev,
+          candidates: [...prev.candidates, { alias, weight: 1 }],
+        };
+      });
+    },
+    [activeTier, mutateTier],
+  );
+
+  const openAddDrawer = useCallback(() => {
+    const present = new Set(
+      (draft?.[activeTier]?.candidates ?? []).map((c) => c.alias),
+    );
+    const metaMap = agentInfoByTier.get(activeTier);
+    const usedProviders = new Set<string>();
+    for (const alias of present) {
+      const p = metaMap?.get(alias)?.provider;
+      if (p) usedProviders.add(p);
+    }
+
+    const availableProviders = bbProviders.filter((p) => p.available);
+    const preferredProvider =
+      availableProviders.find((p) => !usedProviders.has(p.id)) ??
+      availableProviders[0] ??
+      bbProviders[0];
+
+    const seedProviderId = preferredProvider?.id ?? "codex";
+    const seedValue: ExperimentalProviderModelPickerValue = {
+      providerId: seedProviderId,
+      model: "",
+      reasoningLevel: activeTier === "complex" || activeTier === "advisor" ? "high" : "medium",
+    };
+
+    setPickerValue(seedValue);
+    setAliasManuallyEdited(false);
+    setAddWeight(1);
+    if (metaMap) {
+      const suggestion = suggestAliasForSelection({
+        providerId: seedProviderId,
+        model: "",
+        presentAliases: present,
+        allKnownMeta: metaMap,
+      });
+      setAddAlias(suggestion.alias);
+    } else {
+      setAddAlias(baseAliasForProvider(seedProviderId));
+    }
+    setAddOpen(true);
+  }, [activeTier, agentInfoByTier, bbProviders, draft]);
+
+  const handlePickerChange = useCallback(
+    (next: ExperimentalProviderModelPickerValue) => {
+      setPickerValue(next);
+      if (!aliasManuallyEdited && currentMetaMap && currentDraft) {
+        const present = new Set(currentDraft.candidates.map((c) => c.alias));
+        const suggestion = suggestAliasForSelection({
+          providerId: next.providerId,
+          model: next.model,
+          presentAliases: present,
+          allKnownMeta: currentMetaMap,
+        });
+        setAddAlias(suggestion.alias);
+      }
+    },
+    [aliasManuallyEdited, currentDraft, currentMetaMap],
+  );
+
+  const addPreview = useMemo(() => {
+    const trimmedAlias = addAlias.trim();
+    if (!trimmedAlias) {
+      return { valid: false, tone: "warn" as const, hint: "请输入别名" };
+    }
+    if (!ALIAS_RE.test(trimmedAlias)) {
+      return {
+        valid: false,
+        tone: "warn" as const,
+        hint: "别名仅支持字母、数字、点、下划线和连字符",
+      };
+    }
+    if (!pickerValue.providerId || !pickerValue.model) {
+      return {
+        valid: false,
+        tone: "normal" as const,
+        hint: "点击上方选择 BB 中的 Agent 与模型",
+      };
+    }
+    const inCurrentTier =
+      currentDraft?.candidates.some((c) => c.alias === trimmedAlias) ?? false;
+    const existingInfo = currentMetaMap?.get(trimmedAlias);
+    if (inCurrentTier) {
+      return {
+        valid: true,
+        tone: "warn" as const,
+        hint: `候选 ${trimmedAlias} 已在当前档位，确认后将更新其 ${activeTier} 路由与权重`,
+      };
+    }
+    if (existingInfo) {
+      if (
+        existingInfo.provider === pickerValue.providerId &&
+        existingInfo.model === pickerValue.model &&
+        (existingInfo.reasoning ?? null) === (pickerValue.reasoningLevel ?? null)
+      ) {
+        return {
+          valid: true,
+          tone: "normal" as const,
+          hint: `将复用已有配置 agents.${trimmedAlias}`,
+        };
+      }
+      return {
+        valid: true,
+        tone: "normal" as const,
+        hint: `将更新已有 agents.${trimmedAlias} 的 ${activeTier} 路由并加入列表`,
+      };
+    }
+    return {
+      valid: true,
+      tone: "normal" as const,
+      hint: `将新建 agents.${trimmedAlias}（${pickerValue.providerId}）并加入列表`,
+    };
+  }, [activeTier, addAlias, currentDraft, currentMetaMap, pickerValue]);
+
+  const handleConfirmAddFromBb = useCallback(() => {
+    if (!addPreview.valid || !currentDraft) return;
+    const alias = addAlias.trim();
+    const weight =
+      currentDraft.mode === "weighted-load-balance"
+        ? roundWeight(addWeight)
+        : 1;
+    const reasoning = pickerValue.reasoningLevel || null;
+
+    // Determine whether we need to write/update agents.<alias> on target tier(s).
+    const targetTiers: RoutingTier[] =
+      linkMediumComplex &&
+      (activeTier === "medium" || activeTier === "complex")
+        ? ["medium", "complex"]
+        : [activeTier];
+
+    const newUpserts: AgentRouteUpsert[] = [];
+    for (const tier of targetTiers) {
+      const existing = agentInfoByTier.get(tier)?.get(alias);
+      // On a linked sibling tier, keep an already-configured sibling route if
+      // the user is reusing an existing alias (e.g. pi has sonnet on medium and opus on complex).
+      const isSiblingWithRoute =
+        tier !== activeTier &&
+        existing &&
+        existing.provider === pickerValue.providerId &&
+        existing.routeSource !== "missing";
+      if (isSiblingWithRoute) continue;
+
+      const identical =
+        existing &&
+        existing.provider === pickerValue.providerId &&
+        existing.model === pickerValue.model &&
+        (existing.reasoning ?? null) === reasoning &&
+        existing.routeSource === "tier";
+      if (!identical) {
+        newUpserts.push({
+          alias,
+          provider: pickerValue.providerId,
+          tier,
+          model: pickerValue.model,
+          reasoning,
+        });
+      }
+    }
+
+    if (newUpserts.length > 0) {
+      setPendingUpserts((prev) => {
+        const next = prev.filter(
+          (item) =>
+            !newUpserts.some(
+              (u) => u.alias === item.alias && u.tier === item.tier,
+            ),
+        );
+        return [...next, ...newUpserts];
+      });
+    }
+
     mutateTier(activeTier, (prev) => {
-      if (prev.candidates.some((c) => c.alias === alias)) return prev;
+      const idx = prev.candidates.findIndex((c) => c.alias === alias);
+      if (idx >= 0) {
+        return {
+          ...prev,
+          candidates: prev.candidates.map((c, i) =>
+            i === idx ? { alias, weight } : c,
+          ),
+        };
+      }
       return {
         ...prev,
-        candidates: [...prev.candidates, { alias, weight: 1 }],
+        candidates: [...prev.candidates, { alias, weight }],
       };
     });
-  }, [activeTier, mutateTier, selectedToAdd]);
+
+    setAddOpen(false);
+  }, [
+    activeTier,
+    addAlias,
+    addPreview.valid,
+    addWeight,
+    agentInfoByTier,
+    currentDraft,
+    linkMediumComplex,
+    mutateTier,
+    pickerValue,
+  ]);
 
   const handleSyncSiblingNow = useCallback(() => {
     if (activeTier !== "medium" && activeTier !== "complex") return;
@@ -521,7 +888,9 @@ function RoutingPopover({ dismiss }: { dismiss(): void }) {
         },
       };
     });
-    toast.message(`已将 ${TIER_LABELS[activeTier]} 配比同步至 ${TIER_LABELS[target]}（尚未保存）`);
+    toast.message(
+      `已将 ${TIER_LABELS[activeTier]} 配比同步至 ${TIER_LABELS[target]}（尚未保存）`,
+    );
   }, [activeTier]);
 
   const localValidationError = useMemo(() => {
@@ -570,9 +939,19 @@ function RoutingPopover({ dismiss }: { dismiss(): void }) {
           weight: roundWeight(c.weight),
         })),
       }));
+      const referenced = new Set(
+        tiers.flatMap((t) => t.candidates.map((c) => `${t.tier}:${c.alias}`)),
+      );
+      const effectiveUpserts = pendingUpserts.filter((u) =>
+        referenced.has(`${u.tier}:${u.alias}`),
+      );
+
       const result = await rpc.call("saveTiers", {
         expectedHash: snapshot.configHash,
         tiers,
+        ...(effectiveUpserts.length > 0
+          ? { agentUpserts: effectiveUpserts }
+          : {}),
       });
       setSnapshot(result.snapshot);
       if (!result.ok) {
@@ -584,7 +963,11 @@ function RoutingPopover({ dismiss }: { dismiss(): void }) {
       }
       const nextDraft = buildDraftFromSnapshot(result.snapshot);
       setDraft(nextDraft);
-      setLinkMediumComplex(isTierDraftEqual(nextDraft.medium, nextDraft.complex));
+      setPendingUpserts([]);
+      setAddOpen(false);
+      setLinkMediumComplex(
+        isTierDraftEqual(nextDraft.medium, nextDraft.complex),
+      );
       const passedCount = result.dryRunResults.filter(
         (r) => r.status === "passed",
       ).length;
@@ -603,7 +986,14 @@ function RoutingPopover({ dismiss }: { dismiss(): void }) {
     } finally {
       setSaving(false);
     }
-  }, [dirtyTiers, draft, localValidationError, rpc, snapshot]);
+  }, [
+    dirtyTiers,
+    draft,
+    localValidationError,
+    pendingUpserts,
+    rpc,
+    snapshot,
+  ]);
 
   const handleUndo = useCallback(async () => {
     setSaving(true);
@@ -617,7 +1007,11 @@ function RoutingPopover({ dismiss }: { dismiss(): void }) {
       }
       const nextDraft = buildDraftFromSnapshot(result.snapshot);
       setDraft(nextDraft);
-      setLinkMediumComplex(isTierDraftEqual(nextDraft.medium, nextDraft.complex));
+      setPendingUpserts([]);
+      setAddOpen(false);
+      setLinkMediumComplex(
+        isTierDraftEqual(nextDraft.medium, nextDraft.complex),
+      );
       toast.success("已恢复上次保存前的配置");
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : "撤销失败");
@@ -646,37 +1040,13 @@ function RoutingPopover({ dismiss }: { dismiss(): void }) {
   const handleReset = useCallback(() => {
     if (!savedDraft) return;
     setDraft(savedDraft);
+    setPendingUpserts([]);
+    setAddOpen(false);
     setSaveError(null);
-    setLinkMediumComplex(isTierDraftEqual(savedDraft.medium, savedDraft.complex));
+    setLinkMediumComplex(
+      isTierDraftEqual(savedDraft.medium, savedDraft.complex),
+    );
   }, [savedDraft]);
-
-  const currentMetaMap = agentInfoByTier.get(activeTier);
-  const availableToAdd = useMemo(() => {
-    if (!currentMetaMap || !currentDraft) return [] as AvailableAgentView[];
-    const present = new Set(currentDraft.candidates.map((c) => c.alias));
-    const list: AvailableAgentView[] = [];
-    for (const [alias, info] of currentMetaMap.entries()) {
-      if (present.has(alias)) continue;
-      list.push({
-        alias,
-        provider: info.provider,
-        model: info.model,
-        reasoning: info.reasoning,
-        routeSource: info.routeSource,
-        cooldown: info.cooldown,
-      });
-    }
-    return list.sort((a, b) => {
-      const rank = (s: AvailableAgentView["routeSource"]) =>
-        s === "tier" ? 0 : s === "default" ? 1 : 2;
-      return rank(a.routeSource) - rank(b.routeSource) || a.alias.localeCompare(b.alias);
-    });
-  }, [currentDraft, currentMetaMap]);
-
-  useEffect(() => {
-    const firstValid = availableToAdd.find((a) => a.routeSource !== "missing");
-    setSelectedToAdd(firstValid?.alias ?? availableToAdd[0]?.alias ?? "");
-  }, [activeTier, availableToAdd]);
 
   const activeTotalWeight = useMemo(() => {
     if (!currentDraft) return 0;
@@ -690,7 +1060,14 @@ function RoutingPopover({ dismiss }: { dismiss(): void }) {
   }, [currentDraft]);
 
   const activeCandidates = useMemo(() => {
-    if (!currentDraft) return [] as Array<{ alias: string; weight: number; color: string; cooled: boolean }>;
+    if (!currentDraft) {
+      return [] as Array<{
+        alias: string;
+        weight: number;
+        color: string;
+        cooled: boolean;
+      }>;
+    }
     return currentDraft.candidates
       .map((c, idx) => {
         const effectiveWeight =
@@ -719,8 +1096,9 @@ function RoutingPopover({ dismiss }: { dismiss(): void }) {
     [nowMs, snapshot],
   );
 
-  const mediumComplexEqual =
-    draft ? isTierDraftEqual(draft.medium, draft.complex) : false;
+  const mediumComplexEqual = draft
+    ? isTierDraftEqual(draft.medium, draft.complex)
+    : false;
 
   return (
     <section
@@ -875,7 +1253,9 @@ function RoutingPopover({ dismiss }: { dismiss(): void }) {
                   className="mr-mode-select"
                   aria-label="调度模式"
                   value={currentDraft.mode}
-                  onChange={(e) => handleModeChange(e.target.value as RoutingMode)}
+                  onChange={(e) =>
+                    handleModeChange(e.target.value as RoutingMode)
+                  }
                 >
                   {(Object.keys(MODE_LABELS) as RoutingMode[]).map((mode) => (
                     <option key={mode} value={mode}>
@@ -1167,33 +1547,144 @@ function RoutingPopover({ dismiss }: { dismiss(): void }) {
                 )}
               </div>
 
-              {availableToAdd.length > 0 && (
-                <div className="mr-add-row">
-                  <select
-                    className="mr-add-select"
-                    aria-label="选择要添加的候选"
-                    value={selectedToAdd}
-                    onChange={(e) => setSelectedToAdd(e.target.value)}
-                  >
-                    {availableToAdd.map((agent) => (
-                      <option key={agent.alias} value={agent.alias}>
-                        {agent.alias} ·{" "}
-                        {agent.routeSource === "missing"
-                          ? "无此档位路由"
-                          : shortModelName(agent.model)}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    className="mr-add-btn"
-                    disabled={!selectedToAdd}
-                    onClick={handleAddCandidate}
-                  >
-                    + 添加
-                  </button>
-                </div>
-              )}
+              <div className="mr-add-section">
+                {!addOpen ? (
+                  <>
+                    {quickExistingAgents.length > 0 && (
+                      <div className="mr-quick-row">
+                        <span className="mr-quick-label">已有：</span>
+                        {quickExistingAgents.map((agent) => (
+                          <button
+                            key={agent.alias}
+                            type="button"
+                            className="mr-quick-chip"
+                            title={`${agent.provider ?? "?"} · ${agent.model ?? ""}${agent.reasoning ? ` · ${agent.reasoning}` : ""}`}
+                            onClick={() => handleQuickAddExisting(agent.alias)}
+                          >
+                            + {agent.alias}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      className="mr-add-trigger"
+                      onClick={openAddDrawer}
+                    >
+                      <Glyph name="plus" />
+                      从 BB Agent 清单添加
+                    </button>
+                  </>
+                ) : (
+                  <div className="mr-add-card">
+                    <div className="mr-add-card-head">
+                      <span className="mr-add-card-title">
+                        选择 BB Agent 与模型
+                      </span>
+                      <button
+                        type="button"
+                        className="mr-mini-btn"
+                        aria-label="关闭添加面板"
+                        onClick={() => setAddOpen(false)}
+                      >
+                        <Glyph name="remove" />
+                      </button>
+                    </div>
+
+                    <div className="mr-picker-host">
+                      <ProviderModelPicker
+                        value={pickerValue}
+                        onChange={handlePickerChange}
+                        align="start"
+                        className="mr-bb-picker"
+                      />
+                    </div>
+
+                    <div className="mr-add-fields">
+                      <label className="mr-field">
+                        <span className="mr-field-label">配置别名</span>
+                        <input
+                          type="text"
+                          className="mr-alias-input"
+                          aria-label="候选别名"
+                          placeholder="如 codexd"
+                          value={addAlias}
+                          onChange={(e) => {
+                            setAliasManuallyEdited(true);
+                            setAddAlias(e.target.value);
+                          }}
+                        />
+                      </label>
+                      {currentDraft.mode === "weighted-load-balance" && (
+                        <div className="mr-field mr-field--weight">
+                          <span className="mr-field-label">初始权重</span>
+                          <div className="mr-stepper">
+                            <button
+                              type="button"
+                              className="mr-step-btn"
+                              aria-label="减少初始权重"
+                              disabled={addWeight <= 0}
+                              onClick={() =>
+                                setAddWeight((w) => Math.max(0, w - 1))
+                              }
+                            >
+                              −
+                            </button>
+                            <input
+                              type="number"
+                              className="mr-weight-input"
+                              aria-label="初始权重"
+                              min={0}
+                              step={1}
+                              inputMode="decimal"
+                              value={addWeight}
+                              onChange={(e) => {
+                                const val = Number(e.target.value);
+                                setAddWeight(
+                                  Number.isFinite(val) && val >= 0 ? val : 0,
+                                );
+                              }}
+                            />
+                            <button
+                              type="button"
+                              className="mr-step-btn"
+                              aria-label="增加初始权重"
+                              onClick={() => setAddWeight((w) => w + 1)}
+                            >
+                              +
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <p
+                      className="mr-add-hint"
+                      data-tone={addPreview.tone === "warn" ? "warn" : undefined}
+                    >
+                      {addPreview.hint}
+                    </p>
+
+                    <div className="mr-add-actions">
+                      <button
+                        type="button"
+                        className="mr-btn"
+                        onClick={() => setAddOpen(false)}
+                      >
+                        取消
+                      </button>
+                      <button
+                        type="button"
+                        className="mr-btn mr-btn--primary"
+                        disabled={!addPreview.valid}
+                        onClick={handleConfirmAddFromBb}
+                      >
+                        加入列表
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
 
               {(localValidationError || saveError) && (
                 <p role="alert" className="mr-alert">

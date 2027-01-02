@@ -1,6 +1,6 @@
 {
   "name": "bb-plugin-model-routing",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "private": true,
   "description": "View and adjust bb-dispatch model routing weights, tiers, and cooldowns from the sidebar footer.",

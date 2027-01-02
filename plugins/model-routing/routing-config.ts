@@ -7,6 +7,7 @@ import {
   ROUTING_MODES,
   ROUTING_TIERS,
   type ActiveOverlay,
+  type AgentRouteUpsert,
   type AvailableAgentView,
   type CandidateRouteSource,
   type CandidateView,
@@ -269,10 +270,84 @@ export function validateTierUpdate(
   return null;
 }
 
-export function applyTierUpdatesToYaml(rawYaml: string, updates: TierUpdate[]): string {
+export function mergeAgentUpserts(
+  agents: Record<string, ParsedAgent>,
+  upserts: readonly AgentRouteUpsert[] = [],
+): Record<string, ParsedAgent> {
+  if (upserts.length === 0) return agents;
+  const merged: Record<string, ParsedAgent> = {};
+  for (const [alias, agent] of Object.entries(agents)) {
+    merged[alias] = {
+      alias: agent.alias,
+      provider: agent.provider,
+      routes: { ...agent.routes },
+    };
+  }
+  for (const upsert of upserts) {
+    const existing = merged[upsert.alias];
+    const reasoning =
+      typeof upsert.reasoning === "string" && upsert.reasoning.trim().length > 0
+        ? upsert.reasoning.trim()
+        : null;
+    if (existing) {
+      existing.provider = upsert.provider;
+      existing.routes[upsert.tier] = {
+        model: upsert.model,
+        reasoning,
+      };
+    } else {
+      merged[upsert.alias] = {
+        alias: upsert.alias,
+        provider: upsert.provider,
+        routes: {
+          [upsert.tier]: {
+            model: upsert.model,
+            reasoning,
+          },
+        },
+      };
+    }
+  }
+  return merged;
+}
+
+export function applyTierUpdatesToYaml(
+  rawYaml: string,
+  updates: TierUpdate[],
+  agentUpserts: readonly AgentRouteUpsert[] = [],
+): string {
   const doc = parseDocument(rawYaml);
   if (doc.errors.length > 0) {
     throw new Error(`YAML 解析失败：${doc.errors[0]!.message}`);
+  }
+
+  for (const upsert of agentUpserts) {
+    const reasoning =
+      typeof upsert.reasoning === "string" && upsert.reasoning.trim().length > 0
+        ? upsert.reasoning.trim()
+        : null;
+    const routeObj = reasoning
+      ? { model: upsert.model, reasoning }
+      : { model: upsert.model };
+
+    const existingAgent = doc.getIn(["agents", upsert.alias]);
+    if (existingAgent === undefined || existingAgent === null) {
+      doc.setIn(
+        ["agents", upsert.alias],
+        doc.createNode({
+          provider: upsert.provider,
+          routes: {
+            [upsert.tier]: routeObj,
+          },
+        }),
+      );
+    } else {
+      doc.setIn(["agents", upsert.alias, "provider"], upsert.provider);
+      doc.setIn(
+        ["agents", upsert.alias, "routes", upsert.tier],
+        doc.createNode(routeObj),
+      );
+    }
   }
 
   for (const update of updates) {

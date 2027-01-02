@@ -102,6 +102,21 @@ export const tierUpdateSchema = z
   .strict();
 export type TierUpdate = z.infer<typeof tierUpdateSchema>;
 
+export const agentRouteUpsertSchema = z
+  .object({
+    alias: z
+      .string()
+      .min(1)
+      .max(64)
+      .regex(/^[a-zA-Z0-9._-]+$/u, "别名只能包含字母、数字、点、下划线和连字符"),
+    provider: z.string().min(1),
+    tier: routingTierSchema,
+    model: z.string().min(1),
+    reasoning: z.string().nullable().optional(),
+  })
+  .strict();
+export type AgentRouteUpsert = z.infer<typeof agentRouteUpsertSchema>;
+
 export const dryRunTierResultSchema = z.object({
   tier: routingTierSchema,
   status: z.enum(["passed", "failed", "skipped"]),
@@ -144,6 +159,7 @@ export const routingRpcContract = defineRpcContract({
       .object({
         expectedHash: z.string().nullable(),
         tiers: z.array(tierUpdateSchema).min(1),
+        agentUpserts: z.array(agentRouteUpsertSchema).optional(),
         validateDryRun: z.boolean().optional(),
       })
       .strict(),
