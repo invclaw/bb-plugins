@@ -25,9 +25,10 @@ affected surfaces. For shared CSS or selection changes, include every style.
   across expressions and speed variants. Give the head, ears, horns and
   effects room inside the frame. Fit the character first, then add effects.
   Reduce or reposition lightning before shrinking the face or lowering the head.
-- Follow the [accessory design guide](README.md#accessory-design). Reuse a
-  mode’s geometry across poses and tune its strokes and accents to the
-  selected style. Check Fast and reasoning effects separately and together.
+- Follow the [accessory design guide](README.md#accessory-design). Choose the
+  path to fit the style, then reuse it across poses. Keep the face and
+  neckline clear in the full portrait and the header crop. Check Fast
+  and reasoning effects separately and together.
   Preserve the mode cues in the static fallback. Only enable the sitting
   easter egg for characters and styles with dedicated seated artwork.
 

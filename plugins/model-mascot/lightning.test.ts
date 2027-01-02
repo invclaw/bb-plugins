@@ -36,7 +36,7 @@ test("only awakened portraits get the accessory, including with motion disabled"
   }
 });
 
-test("Persistent keeps its own halo behind Fast and leaves the shoulder bolt visible", () => {
+test("Persistent keeps its own halo behind Fast and leaves the foreground lightning visible", () => {
   const mascot = mascotForTier(MASCOT_BY_ID.gpt, "fast");
   assert.ok(mascot);
   const render = (style: MascotStyle, animate: boolean) =>

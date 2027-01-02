@@ -573,11 +573,6 @@
   mask-image: linear-gradient(#000 60%, transparent 73%);
 }
 
-/* Lift the front bolt and its animated highlight off the divider. */
-.mm-portrait[data-portrait="tarot"] .mm-lightning-front > * {
-  transform: translateY(-17%);
-}
-
 /* Both effects align to the portrait square in every slot. */
 .mm-accessory {
   color: #241825;

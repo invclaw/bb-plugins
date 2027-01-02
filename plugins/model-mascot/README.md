@@ -31,9 +31,8 @@ The thread header zooms in on tarot faces. The floating header fades the
 shoulders above the label, and the circular avatar centers on the face.
 The homepage, card, rail and settings retain the complete medallion.
 
-Portraits breathe gently while working. Fast and Ultrafast wrap GPT and
-Claude portraits in the same lightning accessory.
-The charge travels behind the head and across the shoulders. Disabling
+Portraits breathe gently while working. Fast and Ultrafast add lightning
+to GPT and Claude portraits. Each style sets the path of the charge. Disabling
 animation or requesting reduced motion keeps the arcs still. The original
 full-body style keeps its animated WebPs and awakened artwork.
 
@@ -63,25 +62,26 @@ Disabling animation or requesting reduced motion keeps the effects still.
 
 ## Accessory design
 
-Keep the mode recognizable across styles. Use the same placement and
-motion, then match the portrait’s line weight, silhouette and palette.
+Keep the mode recognizable across styles. Match the placement, line
+weight and palette to the silhouette. Leave the face and neckline clear.
 
 | Style | Fast and Ultrafast | Persistent |
 | --- | --- | --- |
 | Original | Lightning painted into the awakened sprite | Soft gold halo |
 | Manga | Tapered bolts with dark ink outlines | Fine double ring with diamond marks |
 | Chibi | Rounded bolts with a cream sticker edge and a star tip | Thick gold ring with four-point stars |
-| Tarot | Gold lightning with a star tip above the miniature | Midnight blue and gold orbit with compass stars |
+| Tarot | Paired gold bolts and stars at the edges of the medallion | Midnight blue and gold orbit with compass stars |
 | Modern Chinese | Jade-edged lightning with a cloud curl | Jade ring with gold rims and paired clouds |
-| Retro cel anime | Yellow bolt with coral shadows and plum outlines | Pink and gold ring with four-point stars |
+| Retro cel anime | Staggered yellow flashes along the hair with coral shadows and plum outlines | Pink and gold ring with four-point stars |
 
 For portraits, [the accessories](accessories.tsx) share the character’s
-square. Leave the face and eye line fixed. Let the rear arcs disappear
-behind the hair and bring the front arc across the shoulders. With Fast
-and Persistent together, the halo takes the rear position and the front
-bolt stays visible. Ultra keeps its two companions.
+square. Leave the face and eye line fixed. With Fast and Persistent
+together, the halo replaces the rear sparks. The front bolts must read
+on their own. Ultra keeps its two companions.
 
-Reuse [the lightning path](lightning.tsx) across characters and poses.
+Choose [a lightning path](lightning.tsx) for each style and reuse it across
+poses. Check both the full artwork and the floating header crop. Keep
+the gap between side bolts open throughout the animation.
 Give each mode a distinct shape that reads at rest. Animate highlights
 only when motion is enabled. Keep decorations out of the pointer and
 accessibility paths, and retain the mode in the host controls.
