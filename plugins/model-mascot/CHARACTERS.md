@@ -96,9 +96,9 @@ When reusing either prompt, specify the hair treatment for the new style.
 
 The last three columns describe existing manga and sticker poses. The
 error column is a reference for optional reactions. Imagine how each
-character would respond to the same
-event. Hearing her name, GPT might quietly lift her gaze while Gemini
-perks up one ear and pretends she heard nothing. Within a style, use the
+character would respond to the same event. Hearing her name, GPT might
+quietly lift her gaze while Gemini perks up one ear and pretends she
+heard nothing. Within a style, use the
 approved idle artwork to keep face size and eye line steady across states.
 
 | Character and original color | Personality and visual cues | Idle | Working | Error |

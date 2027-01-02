@@ -109,9 +109,11 @@ A correct final screenshot alone misses flashes.
 ## Evidence before delivery
 
 Run `npm run typecheck`, `npm test` and `npm run build` in this plugin using
-the repository's isolation runner. Extend [asset tests](mascots.test.ts)
-for new mappings, routes and fallbacks, and [selection tests](selection-cache.test.ts)
-for new handoff cases. These checks do not measure pixels or timing.
+the repository's isolation runner. Extend [matching tests](mascots.test.ts)
+for new mappings, [asset tests](artwork.test.ts) for routes and fallbacks,
+[accessory tests](lightning.test.ts) for mode combinations and
+[selection tests](selection-cache.test.ts) for new handoff cases. These
+checks do not measure pixels or timing.
 
 Keep the following with the review or handoff, outside the shipped assets:
 

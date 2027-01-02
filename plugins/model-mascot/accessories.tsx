@@ -1,4 +1,4 @@
-import { DEPTH_ART, type DepthEffect, type MascotDefinition, type MascotStyle } from "./mascots.js";
+import { DEPTH_ART, type DepthEffect, type MascotStyle, type PortraitId } from "./artwork.js";
 import { Lightning } from "./lightning.js";
 
 function FramedHalo({ tarot }: { tarot: boolean }) {
@@ -70,17 +70,52 @@ function CelHalo() {
   );
 }
 
+function InkHalo({ sticker }: { sticker: boolean }) {
+  const [x, y] = sticker ? [41, 0] : [37, -18];
+  const mark = sticker ? "M0 -6 Q1 -1 5 0 Q1 1 0 6 Q-1 1 -5 0 Q-1 -1 0 -6Z" : "M0 -6 3 0 0 6 -3 0Z";
+
+  return (
+    <g transform="translate(50 47)">
+      <circle r="41" stroke="#fff7e8" strokeWidth={sticker ? 10 : 7} />
+      <circle r="41" stroke="currentColor" strokeWidth={sticker ? 8 : 5.5} />
+      <circle r="41" stroke="#ffbf26" strokeWidth={sticker ? 5.5 : 3.6} />
+      {!sticker && <circle r="36" stroke="currentColor" strokeWidth="1" />}
+      <circle
+        className="mm-orbit"
+        r="41"
+        stroke="#fff9ce"
+        strokeWidth={sticker ? 3 : 1.6}
+        strokeLinecap={sticker ? "round" : "butt"}
+        pathLength="100"
+        strokeDasharray={sticker ? "5 4 1 15" : "10 1 1 1 1 11"}
+      />
+      {[-1, 1].map((side) => (
+        <g key={side} transform={`translate(${side * x} ${y})`} strokeLinejoin="round">
+          <path d={mark} stroke="#fff7e8" strokeWidth="4" />
+          <path d={mark} fill="#ffcb36" stroke="currentColor" strokeWidth="1.4" />
+          <path d="M0 -2.6 1 0 0 2.6 -1 0Z" fill="#fff" />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+const halos = {
+  manga: () => <InkHalo sticker={false} />,
+  chibi: () => <InkHalo sticker />,
+  tarot: () => <FramedHalo tarot />,
+  "neo-chinese": () => <FramedHalo tarot={false} />,
+  "retro-cel": CelHalo,
+};
+
 function PortraitHalo({
   style,
   animate,
 }: {
-  style: Exclude<MascotStyle, "original">;
+  style: PortraitId;
   animate: boolean;
 }) {
-  const sticker = style === "chibi";
-  const [x, y] = sticker ? [41, 0] : [37, -18];
-  const mark = sticker ? "M0 -6 Q1 -1 5 0 Q1 1 0 6 Q-1 1 -5 0 Q-1 -1 0 -6Z" : "M0 -6 3 0 0 6 -3 0Z";
-
+  const Halo = halos[style];
   return (
     <svg
       className="mm-accessory mm-halo"
@@ -90,47 +125,20 @@ function PortraitHalo({
       viewBox="0 0 100 100"
       fill="none"
     >
-      {style === "retro-cel" ? (
-        <CelHalo />
-      ) : style === "tarot" || style === "neo-chinese" ? (
-        <FramedHalo tarot={style === "tarot"} />
-      ) : (
-        <g transform="translate(50 47)">
-          <circle r="41" stroke="#fff7e8" strokeWidth={sticker ? 10 : 7} />
-          <circle r="41" stroke="currentColor" strokeWidth={sticker ? 8 : 5.5} />
-          <circle r="41" stroke="#ffbf26" strokeWidth={sticker ? 5.5 : 3.6} />
-          {!sticker && <circle r="36" stroke="currentColor" strokeWidth="1" />}
-          <circle
-            className="mm-orbit"
-            r="41"
-            stroke="#fff9ce"
-            strokeWidth={sticker ? 3 : 1.6}
-            strokeLinecap={sticker ? "round" : "butt"}
-            pathLength="100"
-            strokeDasharray={sticker ? "5 4 1 15" : "10 1 1 1 1 11"}
-          />
-          {[-1, 1].map((side) => (
-            <g key={side} transform={`translate(${side * x} ${y})`} strokeLinejoin="round">
-              <path d={mark} stroke="#fff7e8" strokeWidth="4" />
-              <path d={mark} fill="#ffcb36" stroke="currentColor" strokeWidth="1.4" />
-              <path d="M0 -2.6 1 0 0 2.6 -1 0Z" fill="#fff" />
-            </g>
-          ))}
-        </g>
-      )}
+      <Halo />
     </svg>
   );
 }
 
 export function Accessories({
-  mascot,
+  lightning,
   style,
   effect,
   pluginId,
   animate,
 }: {
-  mascot: MascotDefinition;
-  style: MascotStyle;
+  lightning: boolean;
+  style: MascotStyle["id"];
   effect: DepthEffect;
   pluginId: string;
   animate: boolean;
@@ -149,7 +157,9 @@ export function Accessories({
           {effect === "ultra" && <img src={src} alt="" draggable={false} />}
         </span>
       )}
-      <Lightning mascot={mascot} style={style} animate={animate} withHalo={halo} />
+      {lightning && style !== "original" && (
+        <Lightning style={style} animate={animate} withHalo={halo} />
+      )}
     </>
   );
 }

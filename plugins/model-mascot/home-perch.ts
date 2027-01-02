@@ -1,17 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import {
-  mascotPoses,
-  shouldTriggerPerchEasterEgg,
-  type MascotDefinition,
-  type MascotStyle,
-} from "./mascots.js";
+import { mascotPoses, type MascotStyle } from "./artwork.js";
+import type { MascotDefinition } from "./mascots.js";
+import { shouldTriggerPerchEasterEgg } from "./settings.js";
 
 // Match the seated sprite's pivot in app.css.
 const PERCH_OVERHANG_RATIO = 0.31;
 
-type Perch =
-  | { key: string; phase: "idle" | "sitting" | "returning" }
-  | { phase: "dismissed" };
+type Perch = { key: string; phase: "idle" | "sitting" | "returning" } | { phase: "dismissed" };
 
 export function useHomePerch({
   mascot,
@@ -28,9 +23,10 @@ export function useHomePerch({
   hasText: boolean;
   animate: boolean;
 }) {
-  const key = enabled && mascot && chance > 0 && mascotPoses(style, mascot).includes("sitting")
-    ? `${style}:${mascot.id}:${chance}`
-    : null;
+  const key =
+    enabled && mascot && chance > 0 && mascotPoses(style, mascot.id).includes("sitting")
+      ? `${style.id}:${mascot.id}:${chance}`
+      : null;
   const [perch, setPerch] = useState<Perch | null>(null);
 
   // Roll once on entry. Changing Fast mode or clearing the draft must not reroll.

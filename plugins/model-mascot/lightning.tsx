@@ -1,4 +1,4 @@
-import type { MascotDefinition, MascotStyle } from "./mascots.js";
+import type { PortraitId } from "./artwork.js";
 
 // Geometry lives in the portrait's 100 × 100 square. The highlight follows
 // the same path as the still core, including breaks between separate bolts.
@@ -64,8 +64,6 @@ const jade = {
   },
 };
 
-const bolts = { manga, chibi, "neo-chinese": jade, "retro-cel": cel, tarot };
-
 type BoltProps = { shape: string; core: string; front: boolean };
 
 function JadeBolt({ shape, core, front }: BoltProps) {
@@ -118,25 +116,73 @@ function StickerBolt({ shape, core, front }: BoltProps) {
   );
 }
 
+function InkBolt({ shape, core }: BoltProps) {
+  return (
+    <>
+      <path d={shape} stroke="#fff7e8" strokeWidth="2.3" />
+      <path d={shape} fill="#ffb514" stroke="currentColor" strokeWidth="1.1" />
+      <path d={core} fill="none" stroke="#fff9ce" strokeWidth="1.25" />
+    </>
+  );
+}
+
+function TarotBolt({ shape, core, front }: BoltProps) {
+  return (
+    <g stroke="#2a1955" strokeWidth="1.2">
+      <path d={shape} fill="#ffbd37" />
+      <path d={core} fill="none" stroke="#fff7c1" strokeWidth="1.3" />
+      {!front && (
+        <path
+          d="M11 19 13 25 18 27 13 29 11 35 9 29 4 27 9 25Z M89 19 91 25 96 27 91 29 89 35 87 29 82 27 87 25Z"
+          fill="#fff2a4"
+        />
+      )}
+    </g>
+  );
+}
+
+function CelBolt({ shape, core, front }: BoltProps) {
+  return (
+    <g stroke="#392048">
+      <path d={shape} fill="#fa805b" strokeWidth="1.6" />
+      <path d={core} fill="none" stroke="#ffef70" strokeWidth="2.7" />
+      <path d={core} fill="none" stroke="#ffffdc" strokeWidth="1" />
+      <path
+        d={!front
+          ? "M10 32 11.5 38 17 40 11.5 42 10 48 8.5 42 3 40 8.5 38Z"
+          : "M92 51 93.5 58 99 60 93.5 62 92 69 90.5 62 85 60 90.5 58Z"}
+        fill="#fff49b"
+        strokeWidth="1.2"
+      />
+    </g>
+  );
+}
+
+// Each portrait style chooses both its geometry and how to paint it.
+const bolts = {
+  manga: { paths: manga, Bolt: InkBolt },
+  chibi: { paths: chibi, Bolt: StickerBolt },
+  tarot: { paths: tarot, Bolt: TarotBolt },
+  "neo-chinese": { paths: jade, Bolt: JadeBolt },
+  "retro-cel": { paths: cel, Bolt: CelBolt },
+};
+
 export function Lightning({
-  mascot,
   style,
   animate,
   withHalo,
 }: {
-  mascot: MascotDefinition;
-  style: MascotStyle;
+  style: PortraitId;
   animate: boolean;
   withHalo: boolean;
 }) {
-  // Original Fast sprites already have their own lightning painted in.
-  if (style === "original" || mascot.assetId === mascot.id) return null;
+  const { paths, Bolt } = bolts[style];
   // Leave the space behind the head to the halo when both modes are on.
   const layers = withHalo ? (["front"] as const) : (["back", "front"] as const);
   return (
     <>
       {layers.map((layer) => {
-        const { shape, core } = bolts[style][layer];
+        const { shape, core } = paths[layer];
         return (
           <svg
             key={layer}
@@ -147,41 +193,7 @@ export function Lightning({
             viewBox="0 0 100 100"
             strokeLinejoin="round"
           >
-            {style === "neo-chinese" ? (
-              <JadeBolt shape={shape} core={core} front={layer === "front"} />
-            ) : style === "tarot" ? (
-              <g stroke="#2a1955" strokeWidth="1.2">
-                <path d={shape} fill="#ffbd37" />
-                <path d={core} fill="none" stroke="#fff7c1" strokeWidth="1.3" />
-                {layer === "back" && (
-                  <path
-                    d="M11 19 13 25 18 27 13 29 11 35 9 29 4 27 9 25Z M89 19 91 25 96 27 91 29 89 35 87 29 82 27 87 25Z"
-                    fill="#fff2a4"
-                  />
-                )}
-              </g>
-            ) : style === "retro-cel" ? (
-              <g stroke="#392048">
-                <path d={shape} fill="#fa805b" strokeWidth="1.6" />
-                <path d={core} fill="none" stroke="#ffef70" strokeWidth="2.7" />
-                <path d={core} fill="none" stroke="#ffffdc" strokeWidth="1" />
-                <path
-                  d={layer === "back"
-                    ? "M10 32 11.5 38 17 40 11.5 42 10 48 8.5 42 3 40 8.5 38Z"
-                    : "M92 51 93.5 58 99 60 93.5 62 92 69 90.5 62 85 60 90.5 58Z"}
-                  fill="#fff49b"
-                  strokeWidth="1.2"
-                />
-              </g>
-            ) : style === "chibi" ? (
-              <StickerBolt shape={shape} core={core} front={layer === "front"} />
-            ) : (
-              <>
-                <path d={shape} stroke="#fff7e8" strokeWidth="2.3" />
-                <path d={shape} fill="#ffb514" stroke="currentColor" strokeWidth="1.1" />
-                <path d={core} fill="none" stroke="#fff9ce" strokeWidth="1.25" />
-              </>
-            )}
+            <Bolt shape={shape} core={core} front={layer === "front"} />
             {animate && (
               <path
                 className="mm-current"

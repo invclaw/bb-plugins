@@ -1,40 +1,9 @@
-export const MASCOT_IDS = [
-  "claude",
-  "gpt",
-  "gemini",
-  "deepseek",
-  "qwen",
-  "kimi",
-  "glm",
-  "grok",
-  "aina",
-] as const;
-
-export type MascotId = (typeof MASCOT_IDS)[number];
-
-const FAST_IDS = ["gpt", "claude"] as const;
-type AssetId = MascotId | `${(typeof FAST_IDS)[number]}-fast`;
-
-export interface MascotDefinition {
-  readonly id: MascotId;
-  readonly displayName: string;
-  readonly subtitle: string;
-  readonly accentColor: string;
-  readonly assetId: AssetId;
-  readonly hasSittingSprite?: boolean;
-  readonly workingSpriteFrames?: number;
-  readonly defaultKeywords: readonly string[];
-}
-
-export const MASCOT_CATALOG: readonly MascotDefinition[] = [
+export const MASCOT_CATALOG = [
   {
     id: "claude",
     displayName: "Claude",
     subtitle: "Anthropic",
     accentColor: "#D97742",
-    assetId: "claude",
-    hasSittingSprite: true,
-    workingSpriteFrames: 4,
     defaultKeywords: ["claude", "anthropic", "sonnet", "opus", "haiku"],
   },
   {
@@ -42,9 +11,6 @@ export const MASCOT_CATALOG: readonly MascotDefinition[] = [
     displayName: "ChatGPT",
     subtitle: "OpenAI",
     accentColor: "#8AA4C8",
-    assetId: "gpt",
-    hasSittingSprite: true,
-    workingSpriteFrames: 4,
     defaultKeywords: ["gpt", "chatgpt", "openai", "codex", "o1", "o3", "o4"],
   },
   {
@@ -52,9 +18,6 @@ export const MASCOT_CATALOG: readonly MascotDefinition[] = [
     displayName: "Gemini",
     subtitle: "Google",
     accentColor: "#8B5CF6",
-    assetId: "gemini",
-    hasSittingSprite: true,
-    workingSpriteFrames: 4,
     defaultKeywords: [
       "gemini",
       "google",
@@ -73,9 +36,6 @@ export const MASCOT_CATALOG: readonly MascotDefinition[] = [
     displayName: "DeepSeek",
     subtitle: "DeepSeek",
     accentColor: "#3B82F6",
-    assetId: "deepseek",
-    hasSittingSprite: true,
-    workingSpriteFrames: 4,
     defaultKeywords: ["deepseek", "acp-dsh", "dsh"],
   },
   {
@@ -83,9 +43,6 @@ export const MASCOT_CATALOG: readonly MascotDefinition[] = [
     displayName: "Qwen",
     subtitle: "Alibaba Cloud",
     accentColor: "#7C6AF2",
-    assetId: "qwen",
-    hasSittingSprite: true,
-    workingSpriteFrames: 4,
     defaultKeywords: ["qwen", "qwq", "tongyi"],
   },
   {
@@ -93,9 +50,6 @@ export const MASCOT_CATALOG: readonly MascotDefinition[] = [
     displayName: "Kimi",
     subtitle: "Moonshot AI",
     accentColor: "#4F6BED",
-    assetId: "kimi",
-    hasSittingSprite: true,
-    workingSpriteFrames: 4,
     defaultKeywords: ["kimi", "moonshot"],
   },
   {
@@ -103,9 +57,6 @@ export const MASCOT_CATALOG: readonly MascotDefinition[] = [
     displayName: "Z.ai",
     subtitle: "GLM",
     accentColor: "#64748B",
-    assetId: "glm",
-    hasSittingSprite: true,
-    workingSpriteFrames: 4,
     defaultKeywords: ["glm", "zhipu", "chatglm", "z.ai", "zai"],
   },
   {
@@ -113,9 +64,6 @@ export const MASCOT_CATALOG: readonly MascotDefinition[] = [
     displayName: "Grok",
     subtitle: "xAI",
     accentColor: "#DC2626",
-    assetId: "grok",
-    hasSittingSprite: true,
-    workingSpriteFrames: 4,
     defaultKeywords: ["grok", "xai", "acp-grok"],
   },
   {
@@ -123,150 +71,17 @@ export const MASCOT_CATALOG: readonly MascotDefinition[] = [
     displayName: "Aina",
     subtitle: "Aina Original",
     accentColor: "#6D7CFF",
-    assetId: "aina",
-    hasSittingSprite: true,
-    workingSpriteFrames: 4,
     defaultKeywords: ["aina"],
   },
-];
-
-export const MASCOT_BY_ID: Readonly<Record<MascotId, MascotDefinition>> =
-  Object.fromEntries(MASCOT_CATALOG.map((item) => [item.id, item])) as Record<
-    MascotId,
-    MascotDefinition
-  >;
-
-export const FAST_MASCOTS = FAST_IDS.map(
-  (id): MascotDefinition => ({
-    ...MASCOT_BY_ID[id],
-    assetId: `${id}-fast`,
-    workingSpriteFrames: 2,
-  }),
-);
-
-export function mascotForTier(
-  mascot: MascotDefinition | null,
-  serviceTier: string | undefined,
-): MascotDefinition | null {
-  if (!mascot || (serviceTier !== "fast" && serviceTier !== "ultrafast")) {
-    return mascot;
-  }
-  return FAST_MASCOTS.find((variant) => variant.id === mascot.id) ?? mascot;
-}
-
-export const DEPTH_ART = {
-  ultra: "gpt-companion.webp",
-  persistent: "gpt-halo.webp",
-} as const;
-
-export type DepthEffect = keyof typeof DEPTH_ART | null;
-
-export function depthEffect(
-  mascot: MascotDefinition | null,
-  level: string | null,
-): DepthEffect {
-  if (mascot?.id !== "gpt") return null;
-  return level === "ultra" || level === "persistent" ? level : null;
-}
-
-export const MASCOT_SIZES = ["compact", "medium", "large"] as const;
-export type MascotSize = (typeof MASCOT_SIZES)[number];
-
-export const PORTRAIT_STYLES = ["manga", "chibi", "tarot", "neo-chinese", "retro-cel"] as const;
-export type MascotStyle = "original" | (typeof PORTRAIT_STYLES)[number];
-
-export function readMascotStyle(value: unknown): MascotStyle {
-  return PORTRAIT_STYLES.find((style) => style === value) ?? "original";
-}
-
-export const PORTRAIT_STATES = ["idle", "working", "error"] as const;
-export const MASCOT_STATES = [...PORTRAIT_STATES, "sitting"] as const;
-export type MascotState = (typeof MASCOT_STATES)[number];
-export type ThreadPose = (typeof PORTRAIT_STATES)[number];
-
-// The gallery lists the style's poses. An individual character can have fewer.
-export function mascotPoses(
-  style: MascotStyle,
-  mascot?: MascotDefinition,
-): readonly MascotState[] {
-  return style === "original" && (!mascot || mascot.hasSittingSprite)
-    ? MASCOT_STATES
-    : PORTRAIT_STATES;
-}
-
-export function resolveThreadPose(
-  status: string | undefined,
-  runtimeStatus: string | undefined,
-  isComposerRunning: boolean,
-): ThreadPose {
-  const busy = (value: string | undefined) => value === "active" || value === "starting";
-  if (isComposerRunning || busy(status) || busy(runtimeStatus) || runtimeStatus === "provisioning") {
-    return "working";
-  }
-  return status === "error" || runtimeStatus === "error" ? "error" : "idle";
-}
-
-export function mascotAssetFile(id: AssetId, state: MascotState = "idle"): string {
-  return state === "idle" ? `${id}.webp` : `${id}-${state}.webp`;
-}
-
-export function mascotWorkingSheetFile(id: AssetId): string {
-  return `${id}-working-anim.webp`;
-}
-
-export function mascotImageFile(
-  mascot: MascotDefinition,
-  style: MascotStyle,
-  state: MascotState,
-  animate: boolean,
-): string {
-  const pose = mascotPoses(style, mascot).includes(state) ? state : "idle";
-  if (style !== "original") {
-    return `${style}-${mascotAssetFile(mascot.id, pose)}`;
-  }
-  return pose === "working" && animate && (mascot.workingSpriteFrames ?? 0) > 1
-    ? mascotWorkingSheetFile(mascot.assetId)
-    : mascotAssetFile(mascot.assetId, pose);
-}
-
-export const BB_THREAD_LIST_REDUCE_MOTION_KEYS = [
-  "bb.thread-list.reduceMotion",
-  "bb.thread-list-extras.reduceMotion",
 ] as const;
 
-export function parseBbReduceMotionChoice(
-  raw: string | null | undefined,
-): boolean | null {
-  if (raw === "true") return true;
-  if (raw === "false") return false;
-  return null;
-}
+export type MascotDefinition = (typeof MASCOT_CATALOG)[number];
+export type MascotId = MascotDefinition["id"];
 
-export function resolveShouldAnimateMascot(args: {
-  readonly pluginAnimateEnabled: boolean;
-  readonly systemPrefersReducedMotion: boolean;
-  readonly bbReduceMotionChoice: boolean | null;
-  readonly isCoarsePointer: boolean;
-  readonly documentHidden?: boolean;
-}): boolean {
-  if (!args.pluginAnimateEnabled) return false;
-  if (args.documentHidden) return false;
-  if (args.systemPrefersReducedMotion) return false;
-  const bbReduced =
-    args.bbReduceMotionChoice !== null
-      ? args.bbReduceMotionChoice
-      : args.isCoarsePointer;
-  return !bbReduced;
-}
-
-export function shouldTriggerPerchEasterEgg(
-  chancePercent: number,
-  randomValue: number = Math.random(),
-): boolean {
-  if (!Number.isFinite(chancePercent) || chancePercent <= 0) return false;
-  if (chancePercent >= 100) return true;
-  return randomValue * 100 < chancePercent;
-}
+const MASCOT_IDS = MASCOT_CATALOG.map((mascot) => mascot.id);
+export const MASCOT_BY_ID = Object.fromEntries(
+  MASCOT_CATALOG.map((mascot) => [mascot.id, mascot] as const),
+);
 
 export interface CustomMappingRule {
   readonly pattern: string;
@@ -302,7 +117,7 @@ const MASCOT_ALIASES: Readonly<Record<string, MascotId>> = {
 
 export function normalizeMascotId(raw: string): MascotId | null {
   const key = raw.trim().toLowerCase();
-  return MASCOT_ALIASES[key] ?? null;
+  return Object.hasOwn(MASCOT_ALIASES, key) ? MASCOT_ALIASES[key] : null;
 }
 
 /**

@@ -3,18 +3,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
 import { z } from "zod";
-import {
-  DEPTH_ART,
-  FAST_MASCOTS,
-  MASCOT_CATALOG,
-  MASCOT_SIZES,
-  mascotPoses,
-  PORTRAIT_STYLES,
-  mascotImageFile,
-  mascotAssetFile,
-  mascotWorkingSheetFile,
-  parseCustomMappings,
-} from "./mascots.js";
+import { DEFAULT_STYLE, DEPTH_ART, STYLES, styleAssets } from "./artwork.js";
+import { DEFAULTS, MASCOT_SIZES } from "./settings.js";
+import { parseCustomMappings } from "./mascots.js";
 
 function resolveAssetsDir(): string {
   const here = dirname(fileURLToPath(import.meta.url));
@@ -42,46 +33,39 @@ export default function plugin(bb: BbPluginApi) {
     mascotStyle: {
       type: "select",
       label: "Art style",
-      options: ["original", ...PORTRAIT_STYLES],
-      experimental_optionLabels: {
-        original: "Original (full body)",
-        manga: "Manga portrait",
-        chibi: "Chibi sticker",
-        tarot: "Tarot medallion",
-        "neo-chinese": "Modern Chinese portrait",
-        "retro-cel": "Retro cel anime",
-      },
-      default: "original",
+      options: STYLES.map((style) => style.id),
+      experimental_optionLabels: Object.fromEntries(STYLES.map((style) => [style.id, style.label])),
+      default: DEFAULT_STYLE.id,
     },
     showOnNewThread: {
       type: "boolean",
       label: "Show on new-thread screen",
-      default: true,
+      default: DEFAULTS.showOnNewThread,
     },
     showInThreadHeader: {
       type: "boolean",
       label: "Show mascot pill in thread header",
-      default: true,
+      default: DEFAULTS.showInThreadHeader,
     },
     showInThreadCard: {
       type: "boolean",
       label: "Show in thread context card",
-      default: false,
+      default: DEFAULTS.showInThreadCard,
     },
     showInThreadRail: {
       type: "boolean",
       label: "Also show in right thread rail",
-      default: false,
+      default: DEFAULTS.showInThreadRail,
     },
     useAinaFallback: {
       type: "boolean",
       label: "Use original Aina mascot for unrecognized models",
-      default: true,
+      default: DEFAULTS.useAinaFallback,
     },
     animateWhenRunning: {
       type: "boolean",
       label: "Animate and show status while running",
-      default: true,
+      default: DEFAULTS.animateWhenRunning,
     },
     mascotSize: {
       type: "select",
@@ -92,20 +76,20 @@ export default function plugin(bb: BbPluginApi) {
         medium: "Medium (default)",
         large: "Large",
       },
-      default: "medium",
+      default: DEFAULTS.mascotSize,
     },
     perchEasterEggChance: {
       type: "number",
       label: "Chance of sitting above the composer with full-body artwork (%)",
       experimental_schema: z.number().int().min(0).max(100),
-      default: 15,
+      default: DEFAULTS.perchEasterEggChance,
     },
     customMappings: {
       type: "string",
       label: "Custom model/provider mappings",
       experimental_multiline: true,
       experimental_schema: customMappingsSchema,
-      default: "",
+      default: DEFAULTS.customMappings,
     },
   });
 
@@ -143,23 +127,8 @@ export default function plugin(bb: BbPluginApi) {
     );
   }
 
-  for (const mascot of MASCOT_CATALOG) {
-    for (const style of PORTRAIT_STYLES) {
-      for (const state of mascotPoses(style, mascot)) {
-        registerAsset(mascotImageFile(mascot, style, state, false));
-      }
-    }
+  for (const style of STYLES) {
+    for (const { file, fallback } of styleAssets(style)) registerAsset(file, fallback);
   }
   for (const file of Object.values(DEPTH_ART)) registerAsset(file);
-  for (const mascot of [...MASCOT_CATALOG, ...FAST_MASCOTS]) {
-    for (const state of mascotPoses("original", mascot)) {
-      registerAsset(
-        mascotAssetFile(mascot.assetId, state),
-        mascotAssetFile(mascot.assetId),
-      );
-    }
-    if (mascot.workingSpriteFrames && mascot.workingSpriteFrames > 1) {
-      registerAsset(mascotWorkingSheetFile(mascot.assetId));
-    }
-  }
 }

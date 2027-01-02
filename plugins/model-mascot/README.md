@@ -1,10 +1,12 @@
 # Model Mascot (`bb-plugin-model-mascot`)
 
-Display model mascots in BB based on the selected or active model/provider:
+BB shows the selected model’s mascot above the new-thread composer and
+in the thread header by default. The mascot follows changes to the model,
+provider and thread status (idle, working or error).
 
-- **Above the new-thread composer** (floating, borderless, updates live as you switch providers or models)
-- **In the thread context card** (right-side card beside wide conversations, with live `思考中` / `待命` / `出错` status and gentle running animation)
-- Optional switches in **Settings → Model Mascot** for right thread rail, size (`compact` / `medium` / `large`), running animation, and custom `pattern = mascot` mappings.
+In **Settings → Model Mascot**, enable the context card or right rail,
+choose a size (`compact`, `medium`, `large`), turn animation on or off,
+or add custom `pattern = mascot` mappings.
 
 ## Art style
 
@@ -24,8 +26,7 @@ an individual transparent WebP for the selected character and mood.
 For [new artwork](CHARACTERS.md#artwork-for-a-new-set), the default is
 idle and working. The gallery lists the poses available in each style.
 On error, styles without a dedicated reaction use the idle portrait and
-retain the thread’s error status. Fast and Ultrafast share the same
-portrait and add a style-specific lightning accessory on supported models.
+retain the thread’s error status.
 
 The sitting easter egg requires dedicated seated artwork. Only the original
 full-body style currently has it. It can appear above an empty new-thread
@@ -37,25 +38,23 @@ The thread header zooms in on tarot faces. The floating header fades the
 shoulders above the label, and the circular avatar centers on the face.
 The homepage, card, rail and settings retain the complete medallion.
 
-Portraits breathe gently while working. Fast and Ultrafast add lightning
-to GPT and Claude portraits. Each style sets the path of the charge. Disabling
-animation or requesting reduced motion keeps the arcs still. The original
-full-body style keeps its animated WebPs and awakened artwork.
-
 From the CLI, use `bb plugin config model-mascot set mascotStyle tarot`.
 Substitute any setting value in the table, including `retro-cel`.
 Inspect the active value with `bb plugin config model-mascot --json`.
 
 ## Fast mode
 
-The original full-body GPT and Claude still switch to dedicated lightning
-sprites when the composer selects Fast or Ultrafast (`selection.serviceTier`
-in the plugin SDK). When the first message opens a
-thread, the composer can report the model before it confirms the tier.
+Fast and Ultrafast (`selection.serviceTier` in the plugin SDK) add a
+style-specific lightning accessory to the regular GPT and Claude portraits.
+The original full-body GPT and Claude keep their dedicated Fast sprites.
+Portraits breathe gently while working. Disabling animation or requesting
+reduced motion keeps the lightning and the working pose still.
+
+When the first message opens a thread, the composer can report the model
+before it confirms the tier.
 For the same provider and model, the mascot uses the last known thread
 tier or the recent draft tier until the composer supplies one. Choosing
-the standard tier takes effect immediately. Reduced motion uses a still
-working pose.
+the standard tier takes effect immediately.
 
 ## GPT reasoning effects
 
@@ -102,14 +101,43 @@ See the [character guide](CHARACTERS.md) for original colors, signature details,
 
 ## Development
 
-Before adding a character, style, pose or effect, read the [artwork and release checklist](AGENTS.md). It covers reference alignment, viewport edges and first-message transitions.
+For installation, see the [plugin collection guide](../../README.md#install).
+Before adding a character, style, pose or effect, read the
+[artwork and release checklist](AGENTS.md). It covers reference alignment,
+viewport edges and first-message transitions.
+
+### Adding a portrait style
+
+1. Export the [standard pair](CHARACTERS.md#artwork-for-a-new-set) for each
+   character into `assets/`. Register `{ id, label }` in `STYLES` in
+   [artwork.ts](artwork.ts) and translate the option in both files in
+   [locales](locales/). Only list character IDs in `errorArt`, `seatedArt`
+   or `animatedWork` when the corresponding files exist.
+2. Choose the lightning in [lightning.tsx](lightning.tsx) and the Persistent
+   halo in [accessories.tsx](accessories.tsx). Reuse an existing design if
+   it fits. Check the full portrait and the header before adjusting the
+   crop in [app.css](app.css).
+3. Update the style and accessory tables above. Run the checks below.
+   The gallery, renderer and [HTTP routes](server.ts) use the same pose
+   and filename rules. The [asset tests](artwork.test.ts) compare available
+   artwork, requests and files on disk.
+
+### Maintenance
+
+- [mascots.ts](mascots.ts) matches models and providers. [selection-cache.ts](selection-cache.ts)
+  handles gaps between drafts and threads. [use-mascot.ts](use-mascot.ts)
+  combines the selection with [settings](settings.ts) and the live status.
+- [app.tsx](app.tsx) registers the [homepage](homepage.tsx), [header](thread-header.tsx),
+  [thread panels](thread-info.tsx) and [gallery](gallery.tsx).
+  [mascot-figure.tsx](mascot-figure.tsx) applies the shared image and mode
+  choices. Keep status indicators tied to the thread even when the image
+  falls back to idle.
 
 ```bash
-npm install
+npm ci
 npm run typecheck
 npm test
-bb plugin build .
-bb plugin install . --yes
+npm run build
 ```
 
 ## Localization
