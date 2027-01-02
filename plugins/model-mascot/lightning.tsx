@@ -64,6 +64,32 @@ const jade = {
   },
 };
 
+// Sweeping warm-amber storybook magic arcs framing the silhouette, clear of face & neckline.
+const storybook = {
+  back: {
+    shape: "M30 10 12 24 18 25 5 44 23 26 17 25Z M70 10 88 24 82 25 95 44 77 26 83 25Z",
+    core: "M26 14 15 24 20 25 9 39 M74 14 85 24 80 25 91 39",
+  },
+  front: {
+    shape: "M17 34 3 57 12 54 6 76 21 51 12 54Z M83 34 97 57 88 54 94 76 79 51 88 54Z",
+    core: "M15 40 7 55 15 53 9 70 M85 40 93 55 85 53 91 70",
+  },
+};
+
+// Orthogonal stepped 16-bit pixel lightning bolts (zero diagonals).
+const pixel = {
+  back: {
+    shape:
+      "M26 10 H20 V16 H14 V22 H8 V30 H14 V24 H20 V18 H26 Z M74 10 H80 V16 H86 V22 H92 V30 H86 V24 H80 V18 H74 Z",
+    core: "M23 13 H19 V19 H13 V26 M77 13 H81 V19 H87 V26",
+  },
+  front: {
+    shape:
+      "M16 34 H10 V44 H4 V54 H12 V62 H6 V72 H12 V64 H18 V52 H12 V44 H16 Z M84 34 H90 V44 H96 V54 H88 V62 H94 V72 H88 V64 H82 V52 H88 V44 H84 Z",
+    core: "M13 37 V46 H8 V53 H14 V63 H9 V69 M87 37 V46 H92 V53 H86 V63 H91 V69",
+  },
+};
+
 type BoltProps = { shape: string; core: string; front: boolean };
 
 function JadeBolt({ shape, core, front }: BoltProps) {
@@ -158,6 +184,42 @@ function CelBolt({ shape, core, front }: BoltProps) {
   );
 }
 
+function StorybookBolt({ shape, core, front }: BoltProps) {
+  return (
+    <g stroke="#3b2218" strokeLinejoin="round">
+      <path d={shape} fill="#f2b23d" strokeWidth="1.4" />
+      <path d={core} fill="none" stroke="#fff6d1" strokeWidth="1.5" />
+      <path
+        d={!front
+          ? "M9 17 10.6 22 15 23.5 10.6 25 9 30 7.4 25 3 23.5 7.4 22Z M91 17 92.6 22 97 23.5 92.6 25 91 30 89.4 25 85 23.5 89.4 22Z"
+          : "M18 70 19.5 74 23 75.5 19.5 77 18 81 16.5 77 13 75.5 16.5 74Z M82 70 83.5 74 87 75.5 83.5 77 82 81 80.5 77 77 75.5 80.5 74Z"}
+        fill="#ffe88f"
+        strokeWidth="1.05"
+      />
+    </g>
+  );
+}
+
+function PixelBolt({ shape, core, front }: BoltProps) {
+  return (
+    <g shapeRendering="crispEdges" stroke="#2b1e42" strokeLinejoin="miter">
+      <path d={shape} fill="#ffd83b" strokeWidth="1.6" />
+      <path d={core} fill="none" stroke="#fffce0" strokeWidth="1.6" />
+      {front ? (
+        <>
+          <rect x="16" y="70" width="4" height="4" fill="#fff8c4" strokeWidth="1.2" />
+          <rect x="80" y="70" width="4" height="4" fill="#fff8c4" strokeWidth="1.2" />
+        </>
+      ) : (
+        <>
+          <rect x="6" y="14" width="4" height="4" fill="#ffe76b" strokeWidth="1.2" />
+          <rect x="90" y="14" width="4" height="4" fill="#ffe76b" strokeWidth="1.2" />
+        </>
+      )}
+    </g>
+  );
+}
+
 // Each portrait style chooses both its geometry and how to paint it.
 const bolts = {
   manga: { paths: manga, Bolt: InkBolt },
@@ -165,6 +227,8 @@ const bolts = {
   tarot: { paths: tarot, Bolt: TarotBolt },
   "neo-chinese": { paths: jade, Bolt: JadeBolt },
   "retro-cel": { paths: cel, Bolt: CelBolt },
+  vanillaware: { paths: storybook, Bolt: StorybookBolt },
+  pixel: { paths: pixel, Bolt: PixelBolt },
 };
 
 export function Lightning({

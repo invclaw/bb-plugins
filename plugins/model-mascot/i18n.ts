@@ -19,6 +19,16 @@ export const catalogs = {
     gallery: "Mascot gallery and mapping tester",
     description:
       "Preview the mascots and test your model or provider mappings.",
+    dailyActive: "Today's style: {style} (rotates daily)",
+    dailyNext: "Switch today's style",
+    styleOriginal: "Original (full body)",
+    styleManga: "Manga portrait",
+    styleChibi: "Chibi sticker",
+    styleTarot: "Tarot medallion",
+    styleNeoChinese: "Modern Chinese portrait",
+    styleRetroCel: "Retro cel anime",
+    styleVanillaware: "Painted storybook",
+    stylePixel: "Retro pixel portrait",
     minimal: "Minimal",
     high: "High",
     low: "Low",
@@ -48,6 +58,16 @@ export const catalogs = {
     home: "AI 娘",
     gallery: "AI 娘预览与映射测试",
     description: "预览 AI 娘并测试模型或服务商映射。",
+    dailyActive: "今日画风：{style}（每天自动切换）",
+    dailyNext: "今日换一套",
+    styleOriginal: "原版全身",
+    styleManga: "漫画半身",
+    styleChibi: "Q 版贴纸",
+    styleTarot: "塔罗",
+    styleNeoChinese: "新中式",
+    styleRetroCel: "复古赛璐璐",
+    styleVanillaware: "香草社油画绘本",
+    stylePixel: "复古像素立绘",
     minimal: "最低",
     high: "高",
     low: "低",
@@ -77,6 +97,16 @@ export const catalogs = {
     home: "AI 娘",
     gallery: "AI 娘預覽與配對測試",
     description: "預覽 AI 娘並測試模型或供應商對應規則。",
+    dailyActive: "今日畫風：{style}（每天自動切換）",
+    dailyNext: "今日換一套",
+    styleOriginal: "原版全身",
+    styleManga: "漫畫半身",
+    styleChibi: "Q 版貼紙",
+    styleTarot: "塔羅",
+    styleNeoChinese: "新中式",
+    styleRetroCel: "復古賽璐璐",
+    styleVanillaware: "香草社油畫繪本",
+    stylePixel: "復古像素立繪",
     minimal: "最低",
     high: "高",
     low: "低",
@@ -126,4 +156,22 @@ const depthKeys = [
 export function translateDepth(label: string, translate: Translate) {
   const key = depthKeys.find((id) => catalogs.en[id] === label);
   return key ? translate(key) : label;
+}
+
+const styleMessageKeys = {
+  original: "styleOriginal",
+  manga: "styleManga",
+  chibi: "styleChibi",
+  tarot: "styleTarot",
+  "neo-chinese": "styleNeoChinese",
+  "retro-cel": "styleRetroCel",
+  vanillaware: "styleVanillaware",
+  pixel: "stylePixel",
+} as const satisfies Record<string, Message>;
+
+export function translateStyleName(
+  styleId: keyof typeof styleMessageKeys,
+  translate: Translate,
+): string {
+  return translate(styleMessageKeys[styleId]);
 }

@@ -40,12 +40,83 @@ export const STYLES = [
   { id: "tarot", label: "Tarot medallion", errorArt: originalCast },
   { id: "neo-chinese", label: "Modern Chinese portrait", errorArt: originalCast },
   { id: "retro-cel", label: "Retro cel anime", errorArt: originalCast },
+  { id: "vanillaware", label: "Painted storybook" },
+  { id: "pixel", label: "Retro pixel portrait" },
 ] as const satisfies readonly ArtStyle[];
 
 export type MascotStyle = ArtStyle & { readonly id: (typeof STYLES)[number]["id"] };
 export type PortraitId = Exclude<MascotStyle["id"], "original">;
 
-export function readMascotStyle(value: unknown): MascotStyle {
+export const DAILY_STYLE_ID = "daily" as const;
+export const DAILY_STYLE_LABEL = "Daily auto-switch" as const;
+
+export const STYLE_OPTIONS = [...STYLES.map((style) => style.id), DAILY_STYLE_ID] as const;
+export const STYLE_OPTION_LABELS: Readonly<Record<(typeof STYLE_OPTIONS)[number], string>> = {
+  ...Object.fromEntries(STYLES.map((style) => [style.id, style.label])),
+  [DAILY_STYLE_ID]: DAILY_STYLE_LABEL,
+} as Record<(typeof STYLE_OPTIONS)[number], string>;
+
+// Curated cycle order so consecutive days contrast cleanly while covering every style once per cycle.
+const DAILY_PRIORITY: readonly MascotStyle["id"][] = [
+  "vanillaware",
+  "pixel",
+  "tarot",
+  "retro-cel",
+  "neo-chinese",
+  "manga",
+  "original",
+  "chibi",
+];
+
+const ALL_STYLES: readonly MascotStyle[] = STYLES;
+
+export const DAILY_ROTATION_STYLES: readonly MascotStyle[] = [
+  ...DAILY_PRIORITY.flatMap((id) => {
+    const found = ALL_STYLES.find((style) => style.id === id);
+    return found ? [found] : [];
+  }),
+  ...ALL_STYLES.filter((style) => !DAILY_PRIORITY.includes(style.id)),
+];
+
+export function isDailyStyleSetting(value: unknown): boolean {
+  return value === DAILY_STYLE_ID;
+}
+
+export function localDateKey(date: Date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+export function localDayNumber(dateKey: string): number {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey);
+  if (!match) return 0;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  return Math.floor(Date.UTC(year, month - 1, day) / 86_400_000);
+}
+
+export function msUntilNextLocalMidnight(now: Date = new Date()): number {
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 1, 0);
+  return Math.max(1_000, next.getTime() - now.getTime());
+}
+
+export function resolveDailyStyle(dateKey: string, offset = 0): MascotStyle {
+  const count = DAILY_ROTATION_STYLES.length;
+  const step = Number.isFinite(offset) ? Math.trunc(offset) : 0;
+  const index = (((localDayNumber(dateKey) + step) % count) + count) % count;
+  return DAILY_ROTATION_STYLES[index] ?? DEFAULT_STYLE;
+}
+
+export function readMascotStyle(
+  value: unknown,
+  options?: { readonly dateKey?: string; readonly dailyOffset?: number },
+): MascotStyle {
+  if (value === DAILY_STYLE_ID) {
+    return resolveDailyStyle(options?.dateKey ?? localDateKey(), options?.dailyOffset ?? 0);
+  }
   return STYLES.find((style) => style.id === value) ?? DEFAULT_STYLE;
 }
 

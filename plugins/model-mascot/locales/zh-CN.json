@@ -12,7 +12,10 @@
         "chibi": "Q 版贴纸",
         "tarot": "塔罗",
         "neo-chinese": "新中式",
-        "retro-cel": "复古赛璐璐"
+        "retro-cel": "复古赛璐璐",
+        "vanillaware": "香草社油画绘本",
+        "pixel": "复古像素立绘",
+        "daily": "每日自动切换"
       }
     },
     "showOnNewThread": {

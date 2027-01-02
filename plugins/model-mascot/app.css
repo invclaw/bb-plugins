@@ -573,6 +573,13 @@
   mask-image: linear-gradient(#000 60%, transparent 73%);
 }
 
+/* Preserve crisp pixel grid edges for the retro pixel portrait style. */
+[data-portrait="pixel"] img,
+.mm-header-avatar[data-style="pixel"] img,
+.mm-pixel-art {
+  image-rendering: pixelated;
+}
+
 /* Both effects align to the portrait square in every slot. */
 .mm-accessory {
   color: #241825;

@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSettings } from "@get-bb/plugin-sdk/app";
-import { readMascotStyle } from "./artwork.js";
+import {
+  DAILY_ROTATION_STYLES,
+  isDailyStyleSetting,
+  localDateKey,
+  msUntilNextLocalMidnight,
+  readMascotStyle,
+} from "./artwork.js";
 import { parseCustomMappings } from "./mascots.js";
 import {
   BB_THREAD_LIST_REDUCE_MOTION_KEYS,
@@ -11,6 +17,84 @@ import {
 } from "./settings.js";
 
 export type MascotSettings = ReturnType<typeof useMascotSettings>;
+
+const DAILY_OVERRIDE_KEY = "bb.model-mascot.dailyOverride";
+const DAILY_CHANGE_EVENT = "bb-model-mascot-daily-change";
+
+function readDailyOffsetForDate(dateKey: string): number {
+  if (typeof window === "undefined") return 0;
+  try {
+    const raw = window.localStorage.getItem(DAILY_OVERRIDE_KEY);
+    if (!raw) return 0;
+    const parsed = JSON.parse(raw) as { date?: unknown; offset?: unknown };
+    if (parsed.date !== dateKey || typeof parsed.offset !== "number" || !Number.isFinite(parsed.offset)) {
+      return 0;
+    }
+    return Math.trunc(parsed.offset);
+  } catch {
+    return 0;
+  }
+}
+
+export function cycleTodayDailyStyle(): void {
+  if (typeof window === "undefined") return;
+  const dateKey = localDateKey();
+  const count = DAILY_ROTATION_STYLES.length;
+  const nextOffset = (readDailyOffsetForDate(dateKey) + 1) % count;
+  try {
+    window.localStorage.setItem(
+      DAILY_OVERRIDE_KEY,
+      JSON.stringify({ date: dateKey, offset: nextOffset }),
+    );
+  } catch {
+    return;
+  }
+  window.dispatchEvent(new Event(DAILY_CHANGE_EVENT));
+}
+
+function useDailyRotationState(enabled: boolean): { readonly dateKey: string; readonly offset: number } {
+  const [state, setState] = useState(() => {
+    const dateKey = localDateKey();
+    return { dateKey, offset: readDailyOffsetForDate(dateKey) };
+  });
+
+  useEffect(() => {
+    if (!enabled || typeof window === "undefined") return;
+    let timerId: number | undefined;
+    const sync = () => {
+      const dateKey = localDateKey();
+      const offset = readDailyOffsetForDate(dateKey);
+      setState((prev) =>
+        prev.dateKey === dateKey && prev.offset === offset ? prev : { dateKey, offset },
+      );
+    };
+    const scheduleMidnight = () => {
+      window.clearTimeout(timerId);
+      timerId = window.setTimeout(() => {
+        sync();
+        scheduleMidnight();
+      }, msUntilNextLocalMidnight());
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key === DAILY_OVERRIDE_KEY) sync();
+    };
+    sync();
+    scheduleMidnight();
+    window.addEventListener("storage", onStorage);
+    window.addEventListener(DAILY_CHANGE_EVENT, sync);
+    window.addEventListener("focus", sync);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      window.clearTimeout(timerId);
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener(DAILY_CHANGE_EVENT, sync);
+      window.removeEventListener("focus", sync);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, [enabled]);
+
+  return state;
+}
 
 function readBoolean(value: unknown, fallback: boolean): boolean {
   return typeof value === "boolean" ? value : fallback;
@@ -116,6 +200,8 @@ export function useMascotSettings() {
   const bbReduceMotionChoice = useBbReduceMotionChoice();
   const documentHidden = useDocumentHidden();
   const safeValues = values ?? {};
+  const isDailyStyle = isDailyStyleSetting(safeValues.mascotStyle);
+  const daily = useDailyRotationState(isDailyStyle);
   const rawMappings =
     typeof safeValues.customMappings === "string"
       ? safeValues.customMappings
@@ -134,7 +220,11 @@ export function useMascotSettings() {
       isCoarsePointer,
       documentHidden,
     }),
-    mascotStyle: readMascotStyle(safeValues.mascotStyle),
+    isDailyStyle,
+    mascotStyle: readMascotStyle(safeValues.mascotStyle, {
+      dateKey: daily.dateKey,
+      dailyOffset: daily.offset,
+    }),
     mascotSize: MASCOT_SIZES.find((size) => size === safeValues.mascotSize) ?? DEFAULTS.mascotSize,
     perchEasterEggChance: readPercentage(
       safeValues.perchEasterEggChance,

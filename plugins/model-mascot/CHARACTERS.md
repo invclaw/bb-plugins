@@ -87,6 +87,17 @@ The same principle applies to Gemini’s star and GPT’s ornamental knot.
 - For tarot, try engraved hatching, parchment and a gold frame. On Claude’s
   Sun card, echo the sun in her copper hair for a color print or use a
   small orange daisy against monochrome hair for a limited print.
+- For painted storybook (`vanillaware`), combine refined dark sepia-slate
+  variable ink outlines (*Unicorn Overlord* framing) with strong directional
+  golden chiaroscuro lighting, cool-plum/indigo oil-gouache shadows and
+  visible flat-brush texture (*Odin Sphere* glow). Give each character an
+  asymmetric personality-driven turn and gesture (e.g. Claude turning left
+  into sunlit reflection, GPT glancing back over her shoulder toward the right).
+- For retro pixel (`pixel`), use authentic 16-bit GBA tactical RPG bust
+  portraits on a strict `128 × 128` native pixel grid scaled 4× nearest-neighbor
+  to `512 × 512` lossless WebP: limited hue-shifted palette, 1-pixel colored
+  selective outlines (selout) instead of pure black, crisp clustered shading,
+  and a clean tapered rounded bust bottom.
 
 The early modern Chinese and tarot prompts describe Claude with dark
 brown hair and a copper streak. Use those studies for composition only.

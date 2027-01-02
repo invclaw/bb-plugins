@@ -100,12 +100,75 @@ function InkHalo({ sticker }: { sticker: boolean }) {
   );
 }
 
+function StorybookHalo() {
+  return (
+    <g transform="translate(50 48)">
+      <circle r="44" stroke="#3b2218" strokeWidth="6.4" />
+      <circle r="44" stroke="#e9b24c" strokeWidth="4.8" />
+      <circle r="44" stroke="#7d4728" strokeWidth="2.4" />
+      <circle
+        className="mm-orbit"
+        r="44"
+        stroke="#fff3c4"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        pathLength="100"
+        strokeDasharray="11 3 2 4 6 6"
+      />
+      {[-1, 1].map((side) => (
+        <g key={side} transform={`translate(${side * 39} -20)`} strokeLinejoin="round">
+          <path
+            d="M0-10 2.2-2.6 8.5 0 2.2 2.6 0 10-2.2 2.6-8.5 0-2.2-2.6Z"
+            fill="#f5c65b"
+            stroke="#3b2218"
+            strokeWidth="1.3"
+          />
+          <path d="M0-5.5 1.2-1.2 4.8 0 1.2 1.2 0 5.5-1.2 1.2-4.8 0-1.2-1.2Z" fill="#fff9dc" />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+function PixelHalo() {
+  // Crisp stepped pixel-art halo ring and 16-bit plus-stars (no soft curves).
+  const ring =
+    "M-20-42 H20 V-38 H30 V-32 H36 V-24 H40 V-14 H42 V14 H40 V24 H36 V32 H30 V38 H20 V42 H-20 V38 H-30 V32 H-36 V24 H-40 V14 H-42 V-14 H-40 V-24 H-36 V-32 H-30 V-38 H-20 Z";
+  return (
+    <g transform="translate(50 48)" shapeRendering="crispEdges">
+      <path d={ring} stroke="#2b1e42" strokeWidth="6" strokeLinejoin="miter" />
+      <path d={ring} stroke="#f5c842" strokeWidth="3.6" strokeLinejoin="miter" />
+      <path
+        className="mm-orbit"
+        d={ring}
+        pathLength="100"
+        stroke="#fff8c4"
+        strokeWidth="1.8"
+        strokeDasharray="6 4 2 4 4 9"
+      />
+      {[-1, 1].map((side) => (
+        <g key={side} transform={`translate(${side * 38} -20)`}>
+          <path
+            d="M-2-8 H2 V-2 H8 V2 H2 V8 H-2 V2 H-8 V-2 H-2 Z"
+            fill="#ffd83b"
+            stroke="#2b1e42"
+            strokeWidth="1.6"
+          />
+          <rect x="-2" y="-2" width="4" height="4" fill="#fffde2" />
+        </g>
+      ))}
+    </g>
+  );
+}
+
 const halos = {
   manga: () => <InkHalo sticker={false} />,
   chibi: () => <InkHalo sticker />,
   tarot: () => <FramedHalo tarot />,
   "neo-chinese": () => <FramedHalo tarot={false} />,
   "retro-cel": CelHalo,
+  vanillaware: StorybookHalo,
+  pixel: PixelHalo,
 };
 
 function PortraitHalo({

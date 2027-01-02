@@ -3,7 +3,14 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
 import { z } from "zod";
-import { DEFAULT_STYLE, DEPTH_ART, STYLES, styleAssets } from "./artwork.js";
+import {
+  DEFAULT_STYLE,
+  DEPTH_ART,
+  STYLES,
+  STYLE_OPTIONS,
+  STYLE_OPTION_LABELS,
+  styleAssets,
+} from "./artwork.js";
 import { DEFAULTS, MASCOT_SIZES } from "./settings.js";
 import { parseCustomMappings } from "./mascots.js";
 
@@ -33,8 +40,8 @@ export default function plugin(bb: BbPluginApi) {
     mascotStyle: {
       type: "select",
       label: "Art style",
-      options: STYLES.map((style) => style.id),
-      experimental_optionLabels: Object.fromEntries(STYLES.map((style) => [style.id, style.label])),
+      options: [...STYLE_OPTIONS],
+      experimental_optionLabels: { ...STYLE_OPTION_LABELS },
       default: DEFAULT_STYLE.id,
     },
     showOnNewThread: {

@@ -22,6 +22,9 @@ an individual transparent WebP for the selected character and mood.
 | Tarot medallion | `tarot` | Idle, working, error |
 | Modern Chinese portrait | `neo-chinese` | Idle, working, error |
 | Retro cel anime | `retro-cel` | Idle, working, error |
+| Painted storybook | `vanillaware` | Idle, working |
+| Retro pixel portrait | `pixel` | Idle, working |
+| Daily auto-switch | `daily` | Rotates through all shipped styles once per day (with a same-day switch button in the gallery) |
 
 For [new artwork](CHARACTERS.md#artwork-for-a-new-set), the default is
 idle and working. The gallery lists the poses available in each style.
@@ -79,6 +82,8 @@ weight and palette to the silhouette. Leave the face and neckline clear.
 | Tarot | Paired gold bolts and stars at the edges of the medallion | Midnight blue and gold orbit with compass stars |
 | Modern Chinese | Forked gold lightning ending in jade cloud scrolls | Jade ring with gold rims and paired clouds |
 | Retro cel anime | Staggered yellow flashes along the hair with coral shadows and plum outlines | Pink and gold ring with four-point stars |
+| Painted storybook | Sweeping warm-amber magic arcs and diamond glints with sepia outlines | Antique bronze-and-gold ring with storybook four-point stars |
+| Retro pixel portrait | Orthogonal stepped 16-bit pixel bolts and square sparks with indigo-plum selout | Stepped pixel gold ring with 16-bit plus-stars |
 
 For portraits, [the accessories](accessories.tsx) share the character’s
 square. Leave the face and eye line fixed. With Fast and Persistent

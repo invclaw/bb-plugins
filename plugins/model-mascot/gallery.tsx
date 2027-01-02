@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 import { experimental_usePluginId } from "@get-bb/plugin-sdk/app";
 import { mascotImage, mascotPoses, type MascotPose } from "./artwork.js";
-import { useT } from "./i18n.js";
+import { translateStyleName, useT } from "./i18n.js";
 import { mascotUrl, poseMotionClass } from "./mascot-figure.js";
 import { MASCOT_CATALOG, resolveMascot } from "./mascots.js";
-import { useMascotSettings } from "./use-mascot-settings.js";
+import { cycleTodayDailyStyle, useMascotSettings } from "./use-mascot-settings.js";
 
 export function MascotSettingsPreview() {
   const t = useT();
@@ -22,12 +22,28 @@ export function MascotSettingsPreview() {
     });
   }, [probe, settings.customRules, settings.useAinaFallback]);
 
+  const isPixel = settings.mascotStyle.id === "pixel";
+
   return (
     <div className="space-y-4">
       <div>
         <h3 className="text-sm font-medium">{t("gallery")}</h3>
         <p className="text-xs text-muted-foreground">{t("description")}</p>
       </div>
+      {settings.isDailyStyle ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-2 text-xs">
+          <span className="text-foreground">
+            {t("dailyActive", { style: translateStyleName(settings.mascotStyle.id, t) })}
+          </span>
+          <button
+            type="button"
+            onClick={cycleTodayDailyStyle}
+            className="rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+          >
+            {t("dailyNext")}
+          </button>
+        </div>
+      ) : null}
       <div className="rounded-lg border border-border bg-card p-3">
         <div className="mb-2 flex items-center justify-between gap-2">
           <div>
@@ -56,7 +72,7 @@ export function MascotSettingsPreview() {
                       mascotImage(settings.mascotStyle, matched.id, previewState).file,
                     )}
                     alt={matched.displayName}
-                    className="h-6 w-6 object-contain"
+                    className={`h-6 w-6 object-contain ${isPixel ? "mm-pixel-art" : ""}`}
                   />
                   <span className="font-medium text-foreground">{matched.displayName}</span>
                   <span className="text-muted-foreground">({matched.id})</span>
@@ -106,7 +122,7 @@ export function MascotSettingsPreview() {
                 src={mascotUrl(pluginId, image.file)}
                 alt={`${mascot.displayName} (${t(image.pose)})`}
                 draggable={false}
-                className={`mm-sprite h-24 w-24 object-contain ${poseMotionClass(image.pose, settings.mascotStyle, settings.animateWhenRunning)}`}
+                className={`mm-sprite h-24 w-24 object-contain ${isPixel ? "mm-pixel-art" : ""} ${poseMotionClass(image.pose, settings.mascotStyle, settings.animateWhenRunning)}`}
               />
               <div className="mt-1.5 text-xs font-medium text-foreground">{mascot.displayName}</div>
               <div className="text-[11px] text-muted-foreground">

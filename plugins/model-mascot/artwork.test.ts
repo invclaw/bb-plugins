@@ -5,10 +5,17 @@ import { join } from "node:path";
 import test from "node:test";
 import plugin from "./server.js";
 import {
+  DAILY_ROTATION_STYLES,
+  DAILY_STYLE_ID,
   DEPTH_ART,
   STYLES,
+  STYLE_OPTIONS,
   depthEffect,
+  isDailyStyleSetting,
+  localDateKey,
+  msUntilNextLocalMidnight,
   readMascotStyle,
+  resolveDailyStyle,
   resolveThreadStatus,
   mascotImage,
   mascotPoses,
@@ -120,15 +127,51 @@ test("reasoning effects require GPT and a supported depth", () => {
   assert.equal(depthEffect(null, "persistent"), null);
 });
 
+test("daily auto-switch cycles through every art style once without repeats and supports same-day offset", () => {
+  assert.equal(isDailyStyleSetting(DAILY_STYLE_ID), true);
+  assert.equal(isDailyStyleSetting("vanillaware"), false);
+  assert.equal(DAILY_ROTATION_STYLES.length, STYLES.length);
+  assert.deepEqual(
+    DAILY_ROTATION_STYLES.map((style) => style.id).sort(),
+    STYLES.map((style) => style.id).sort(),
+  );
+
+  const cycle = Array.from({ length: STYLES.length }, (_, day) => {
+    const dateKey = `2027-01-${String(1 + day).padStart(2, "0")}`;
+    return resolveDailyStyle(dateKey).id;
+  });
+  assert.equal(new Set(cycle).size, STYLES.length);
+  assert.equal(resolveDailyStyle("2027-01-01").id, resolveDailyStyle(`2027-01-${String(1 + STYLES.length).padStart(2, "0")}`).id);
+
+  // Manual same-day offset steps deterministically through the cycle, including negative wraps.
+  assert.equal(
+    readMascotStyle(DAILY_STYLE_ID, { dateKey: "2027-01-03", dailyOffset: 0 }).id,
+    resolveDailyStyle("2027-01-03").id,
+  );
+  assert.notEqual(
+    readMascotStyle(DAILY_STYLE_ID, { dateKey: "2027-01-03", dailyOffset: 1 }).id,
+    resolveDailyStyle("2027-01-03").id,
+  );
+  assert.equal(
+    resolveDailyStyle("2027-01-03", STYLES.length).id,
+    resolveDailyStyle("2027-01-03", 0).id,
+  );
+  assert.equal(
+    resolveDailyStyle("2027-01-03", -1).id,
+    resolveDailyStyle("2027-01-02", 0).id,
+  );
+
+  assert.equal(localDateKey(new Date(2027, 0, 3, 12, 0, 0)), "2027-01-03");
+  const ms = msUntilNextLocalMidnight(new Date(2027, 0, 3, 23, 59, 0));
+  assert.ok(ms >= 60_000 && ms <= 62_000);
+});
+
 test("every shipped WebP has one local route and every selectable pose is served", async () => {
   const routes = new Map<string, () => Response>();
   plugin({
     settings: {
       define({ mascotStyle }: { mascotStyle: { options: string[]; default: string } }) {
-        assert.deepEqual(
-          mascotStyle.options,
-          STYLES.map((style) => style.id),
-        );
+        assert.deepEqual(mascotStyle.options, [...STYLE_OPTIONS]);
         assert.equal(mascotStyle.default, "original");
       },
     },

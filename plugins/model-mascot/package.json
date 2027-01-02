@@ -1,9 +1,9 @@
 {
   "name": "bb-plugin-model-mascot",
-  "version": "0.1.14",
+  "version": "0.1.15",
   "type": "module",
   "private": true,
-  "description": "Choose full-body, manga, chibi, tarot, modern Chinese or retro cel artwork for the selected model.",
+  "description": "Choose full-body, manga, chibi, tarot, modern Chinese, retro cel, painted storybook, retro pixel or daily auto-switch artwork for the selected model.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -15,7 +15,7 @@
   },
   "bb": {
     "name": "Model Mascot",
-    "description": "Choose full-body, manga, chibi, tarot, modern Chinese or retro cel artwork for the selected model.",
+    "description": "Choose full-body, manga, chibi, tarot, modern Chinese, retro cel, painted storybook, retro pixel or daily auto-switch artwork for the selected model.",
     "branding": {
       "icon": "./assets/icon.svg"
     },
