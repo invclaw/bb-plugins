@@ -337,15 +337,17 @@ export const panelStyles = `
   display: flex;
   flex-direction: column;
   gap: 5px;
-  padding: 7px 8px;
+  padding: 7px 8px 7px 10px;
   border-radius: 7px;
   border: 1px solid var(--mr-line);
   background: var(--mr-card);
+  box-shadow: inset 3px 0 0 var(--mr-row-accent, transparent);
   transition: opacity 0.14s, border-color 0.14s;
 }
 .mr-row[data-paused="true"] {
   opacity: 0.62;
   border-style: dashed;
+  box-shadow: none;
 }
 .mr-row[data-invalid="true"] {
   border-color: color-mix(in srgb, var(--destructive) 45%, var(--border));
@@ -367,9 +369,23 @@ export const panelStyles = `
 .mr-row-title {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   min-width: 0;
   flex: 1;
+}
+.mr-provider-badge-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  overflow: visible;
+  color: var(--foreground);
+}
+.mr-provider-icon {
+  width: 15px;
+  height: 15px;
 }
 .mr-alias {
   font-size: 12px;
@@ -438,28 +454,27 @@ export const panelStyles = `
   display: grid;
   place-items: center;
   width: 22px;
-  height: 26px;
+  height: 24px;
   border: 0;
   background: transparent;
   color: var(--foreground);
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1;
   padding: 0;
 }
 .mr-step-btn:hover:enabled {
   background: var(--sidebar-accent, var(--muted));
 }
-/* Keep touch-editable numeric input at >= 16px to prevent iOS Safari focus zoom. */
 .mr-weight-input {
-  width: 36px;
-  height: 26px;
+  width: 32px;
+  height: 24px;
   border: 0;
   border-left: 1px solid var(--mr-line);
   border-right: 1px solid var(--mr-line);
   background: transparent;
   color: var(--foreground);
   text-align: center;
-  font-size: 16px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -593,7 +608,7 @@ export const panelStyles = `
   border: 1px solid var(--mr-line);
   background: var(--background);
   color: var(--foreground);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.35;
 }
 .mr-popover .mr-bb-picker:hover {
@@ -620,20 +635,19 @@ export const panelStyles = `
   flex: 0 0 auto;
 }
 .mr-field-label {
-  font-size: 10px;
+  font-size: 10.5px;
   color: var(--muted-foreground);
 }
-/* Keep touch-editable text input >= 16px to prevent iOS Safari focus zoom. */
 .mr-alias-input {
   width: 100%;
   min-width: 0;
-  height: 28px;
+  height: 26px;
   padding: 0 7px;
   border-radius: 6px;
   border: 1px solid var(--mr-line);
   background: var(--background);
   color: var(--foreground);
-  font-size: 16px;
+  font-size: 12px;
   line-height: 1.2;
 }
 .mr-add-hint {
@@ -721,11 +735,12 @@ export const panelStyles = `
   background: var(--primary);
 }
 
+/* Match Aina coarse-pointer sizing: bump touch-editable inputs to 16px on touch devices only. */
 @media (pointer: coarse) {
   .mr-icon-btn { width: 34px; height: 34px; }
   .mr-step-btn { width: 30px; height: 34px; }
-  .mr-weight-input { width: 42px; height: 34px; }
-  .mr-alias-input { height: 34px; }
+  .mr-weight-input { width: 42px; height: 34px; font-size: 16px; }
+  .mr-alias-input { height: 36px; font-size: 16px; }
   .mr-mini-btn { width: 30px; height: 30px; }
   .mr-mode-select { font-size: 16px; height: 36px; }
   .mr-popover .mr-bb-picker { min-height: 36px; }

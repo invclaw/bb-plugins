@@ -5,16 +5,20 @@ import {
   useMemo,
   useRef,
   useState,
+  type ComponentType,
+  type CSSProperties,
 } from "react";
 import { toast } from "sonner";
 import {
   definePluginApp,
+  experimental_ProviderIcon as ProviderIcon,
   experimental_ProviderModelPicker as ProviderModelPicker,
   experimental_usePluginId,
   experimental_useProviders,
   useBbNavigate,
   useRealtime,
   useRpc,
+  type ExperimentalProviderIconProps,
   type ExperimentalProviderModelPickerValue,
 } from "@get-bb/plugin-sdk/app";
 import type {
@@ -61,6 +65,29 @@ const PALETTE = [
   "#6366f1",
 ] as const;
 
+const CODEX_SHADES = [
+  "#10b981",
+  "#06b6d4",
+  "#14b8a6",
+  "#84cc16",
+  "#22c55e",
+] as const;
+
+type ProfileProviderDescriptor = {
+  readonly id: string;
+  readonly displayName: string;
+  readonly pluginId?: string | null;
+  readonly logoUrl?: string | null;
+  readonly icon?: { readonly glyph: string } | null;
+};
+
+type ProviderIconWithProfilesProps = ExperimentalProviderIconProps & {
+  profileProviders?: readonly ProfileProviderDescriptor[];
+};
+
+const ProfileAwareProviderIcon =
+  ProviderIcon as ComponentType<ProviderIconWithProfilesProps>;
+
 const NESTED_OVERLAY_SELECTOR =
   '[data-radix-popper-content-wrapper], [data-slot="popover-content"], [data-slot="drawer-content"], [data-vaul-drawer], [role="dialog"], [role="listbox"]';
 
@@ -87,8 +114,13 @@ function colorForAlias(alias: string, index: number): string {
   if (lower === "pi" || lower.includes("claude") || lower.includes("fable")) {
     return "#d97706";
   }
-  if (lower.includes("codex") || lower.includes("astra")) {
-    return "#10b981";
+  if (lower === "codex" || lower === "astra") {
+    return CODEX_SHADES[0]!;
+  }
+  if (lower.includes("codex")) {
+    const suffix = lower.replace(/^codex[-_]?/u, "");
+    const code = suffix ? suffix.charCodeAt(0) : index;
+    return CODEX_SHADES[(code % (CODEX_SHADES.length - 1)) + 1]!;
   }
   if (lower.includes("agy") || lower.includes("carbon") || lower.includes("neon")) {
     return "#3b82f6";
@@ -328,6 +360,10 @@ function RoutingPopover({ dismiss }: { dismiss(): void }) {
   const navigate = useBbNavigate();
   const rpc = useRpc<typeof routingRpcContract>();
   const { providers: bbProviders } = experimental_useProviders();
+  const bbProviderById = useMemo(
+    () => new Map(bbProviders.map((provider) => [provider.id, provider])),
+    [bbProviders],
+  );
 
   useLayoutEffect(() => {
     ensureStyles(
@@ -1367,6 +1403,11 @@ function RoutingPopover({ dismiss }: { dismiss(): void }) {
                     const fullModelTooltip = info?.model
                       ? `${info.provider ?? "?"} · ${info.model}${info.reasoning ? ` · ${info.reasoning}` : ""}`
                       : "未配置此档位路由";
+                    const providerRecord = info?.provider
+                      ? (bbProviderById.get(info.provider) ?? {
+                          id: info.provider,
+                        })
+                      : null;
 
                     return (
                       <div
@@ -1375,14 +1416,37 @@ function RoutingPopover({ dismiss }: { dismiss(): void }) {
                         className="mr-row"
                         data-paused={paused || undefined}
                         data-invalid={(!paused && missingRoute) || undefined}
+                        style={
+                          paused
+                            ? undefined
+                            : ({ "--mr-row-accent": color } as CSSProperties)
+                        }
                       >
                         <div className="mr-row-top">
                           <div className="mr-row-title">
-                            <span
-                              className="mr-swatch"
-                              data-paused={paused || undefined}
-                              style={{ backgroundColor: color }}
-                            />
+                            {providerRecord ? (
+                              <span
+                                className="mr-provider-badge-wrap"
+                                title={
+                                  "displayName" in providerRecord
+                                    ? providerRecord.displayName
+                                    : providerRecord.id
+                                }
+                              >
+                                <ProfileAwareProviderIcon
+                                  providerKind="agent"
+                                  provider={providerRecord}
+                                  profileProviders={bbProviders}
+                                  className="mr-provider-icon"
+                                />
+                              </span>
+                            ) : (
+                              <span
+                                className="mr-swatch"
+                                data-paused={paused || undefined}
+                                style={{ backgroundColor: color }}
+                              />
+                            )}
                             <span className="mr-alias" title={cand.alias}>
                               {cand.alias}
                             </span>
