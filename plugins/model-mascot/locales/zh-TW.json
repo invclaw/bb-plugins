@@ -42,7 +42,7 @@
       }
     },
     "perchEasterEggChance": {
-      "label": "在頂欄坐下或探頭的機率（%）"
+      "label": "原版全身在輸入框上方坐下的機率（%）"
     },
     "customMappings": {
       "label": "自訂模型或供應商對應規則"

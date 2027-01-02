@@ -291,6 +291,12 @@
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--destructive) 22%, transparent);
 }
 
+/* Center the face in the small circular bar avatar. */
+.mm-header-avatar[data-style="tarot"] img {
+  scale: 1.85;
+  transform-origin: 50% 29%;
+}
+
 /* Immersive borderless floating chibi in thread header (no background circle/box) */
 .mm-floating-mascot {
   position: relative;
@@ -428,6 +434,7 @@
 
 /* Keep companions outside the portrait mask, but fade the halo at the shoulders. */
 .mm-portrait {
+  --mm-header-art-size: 93%;
   position: relative;
   display: flex;
 }
@@ -547,8 +554,28 @@
 
 .mm-portrait[data-portrait] .mm-floating-chibi-img {
   width: auto;
-  height: 93%;
+  height: var(--mm-header-art-size);
   margin-top: 0;
+}
+
+/* Tarot's miniature starts about three quarters down the square. Keep the
+   crown in view and fade the shoulders above the label in the same slot. */
+.mm-portrait[data-portrait="tarot"] {
+  --mm-header-art-size: 128%;
+  overflow-y: clip;
+}
+
+.mm-portrait[data-portrait="tarot"] .mm-floating-chibi {
+  --mm-chibi-mask: linear-gradient(#000 78%, transparent 94%);
+}
+
+.mm-portrait[data-portrait="tarot"] :is(.mm-halo, .mm-lightning-back) {
+  mask-image: linear-gradient(#000 60%, transparent 73%);
+}
+
+/* Lift the front bolt and its animated highlight off the divider. */
+.mm-portrait[data-portrait="tarot"] .mm-lightning-front > * {
+  transform: translateY(-17%);
 }
 
 /* Both effects align to the portrait square in every slot. */
@@ -573,7 +600,7 @@
 }
 
 .mm-portrait .mm-accessory {
-  height: 93%;
+  height: var(--mm-header-art-size);
 }
 
 @keyframes mm-conduct {

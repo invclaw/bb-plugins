@@ -8,8 +8,7 @@ import {
   FAST_MASCOTS,
   MASCOT_CATALOG,
   MASCOT_SIZES,
-  MASCOT_STATES,
-  PORTRAIT_STATES,
+  mascotPoses,
   PORTRAIT_STYLES,
   mascotImageFile,
   mascotAssetFile,
@@ -97,7 +96,7 @@ export default function plugin(bb: BbPluginApi) {
     },
     perchEasterEggChance: {
       type: "number",
-      label: "Chance of sitting or peeking over the bar (%)",
+      label: "Chance of sitting above the composer with full-body artwork (%)",
       experimental_schema: z.number().int().min(0).max(100),
       default: 15,
     },
@@ -146,14 +145,14 @@ export default function plugin(bb: BbPluginApi) {
 
   for (const mascot of MASCOT_CATALOG) {
     for (const style of PORTRAIT_STYLES) {
-      for (const state of PORTRAIT_STATES) {
+      for (const state of mascotPoses(style, mascot)) {
         registerAsset(mascotImageFile(mascot, style, state, false));
       }
     }
   }
   for (const file of Object.values(DEPTH_ART)) registerAsset(file);
   for (const mascot of [...MASCOT_CATALOG, ...FAST_MASCOTS]) {
-    for (const state of MASCOT_STATES) {
+    for (const state of mascotPoses("original", mascot)) {
       registerAsset(
         mascotAssetFile(mascot.assetId, state),
         mascotAssetFile(mascot.assetId),

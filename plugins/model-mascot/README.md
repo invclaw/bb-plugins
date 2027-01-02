@@ -21,9 +21,18 @@ an individual transparent WebP for the selected character and mood.
 | Modern Chinese portrait | `neo-chinese` | Idle, working, error |
 | Retro cel anime | `retro-cel` | Idle, working, error |
 
-Portraits use a gentle breathing effect while working and peek over the
-project bar with the idle portrait for the sitting easter egg. Fast and
-Ultrafast wrap GPT and Claude portraits in the same lightning accessory.
+The sitting easter egg requires dedicated seated artwork. Only the original
+full-body style currently has it. It can appear above an empty new-thread
+composer on desktop (at least 640 px wide). Typing returns the mascot to
+the center. Set the chance with
+`bb plugin config model-mascot set perchEasterEggChance 15` (0–100, default 15).
+
+The thread header zooms in on tarot faces. The floating header fades the
+shoulders above the label, and the circular avatar centers on the face.
+The homepage, card, rail and settings retain the complete medallion.
+
+Portraits breathe gently while working. Fast and Ultrafast wrap GPT and
+Claude portraits in the same lightning accessory.
 The charge travels behind the head and across the shoulders. Disabling
 animation or requesting reduced motion keeps the arcs still. The original
 full-body style keeps its animated WebPs and awakened artwork.

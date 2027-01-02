@@ -182,6 +182,29 @@ export function readMascotStyle(value: unknown): MascotStyle {
 export const PORTRAIT_STATES = ["idle", "working", "error"] as const;
 export const MASCOT_STATES = [...PORTRAIT_STATES, "sitting"] as const;
 export type MascotState = (typeof MASCOT_STATES)[number];
+export type ThreadPose = (typeof PORTRAIT_STATES)[number];
+
+// The gallery lists the style's poses. An individual character can have fewer.
+export function mascotPoses(
+  style: MascotStyle,
+  mascot?: MascotDefinition,
+): readonly MascotState[] {
+  return style === "original" && (!mascot || mascot.hasSittingSprite)
+    ? MASCOT_STATES
+    : PORTRAIT_STATES;
+}
+
+export function resolveThreadPose(
+  status: string | undefined,
+  runtimeStatus: string | undefined,
+  isComposerRunning: boolean,
+): ThreadPose {
+  const busy = (value: string | undefined) => value === "active" || value === "starting";
+  if (isComposerRunning || busy(status) || busy(runtimeStatus) || runtimeStatus === "provisioning") {
+    return "working";
+  }
+  return status === "error" || runtimeStatus === "error" ? "error" : "idle";
+}
 
 export function mascotAssetFile(id: AssetId, state: MascotState = "idle"): string {
   return state === "idle" ? `${id}.webp` : `${id}-${state}.webp`;
@@ -191,20 +214,19 @@ export function mascotWorkingSheetFile(id: AssetId): string {
   return `${id}-working-anim.webp`;
 }
 
-// Portraits peek over the bar using the idle bust. Fast lightning is layered separately.
 export function mascotImageFile(
   mascot: MascotDefinition,
   style: MascotStyle,
   state: MascotState,
   animate: boolean,
 ): string {
+  const pose = mascotPoses(style, mascot).includes(state) ? state : "idle";
   if (style !== "original") {
-    const pose = state === "sitting" ? "idle" : state;
     return `${style}-${mascotAssetFile(mascot.id, pose)}`;
   }
-  return state === "working" && animate && (mascot.workingSpriteFrames ?? 0) > 1
+  return pose === "working" && animate && (mascot.workingSpriteFrames ?? 0) > 1
     ? mascotWorkingSheetFile(mascot.assetId)
-    : mascotAssetFile(mascot.assetId, state);
+    : mascotAssetFile(mascot.assetId, pose);
 }
 
 export const BB_THREAD_LIST_REDUCE_MOTION_KEYS = [

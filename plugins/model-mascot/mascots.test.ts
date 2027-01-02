@@ -7,17 +7,21 @@ import { fileURLToPath } from "node:url";
 import plugin from "./server.js";
 import {
   DEPTH_ART,
+  FAST_MASCOTS,
   MASCOT_CATALOG,
   MASCOT_STATES,
+  PORTRAIT_STYLES,
   depthEffect,
   mascotAssetFile,
   mascotImageFile,
+  mascotPoses,
   readMascotStyle,
   mascotForTier,
   mascotWorkingSheetFile,
   parseBbReduceMotionChoice,
   parseCustomMappings,
   resolveMascot,
+  resolveThreadPose,
   resolveShouldAnimateMascot,
   shouldTriggerPerchEasterEgg,
 } from "./mascots.js";
@@ -135,6 +139,39 @@ test("catalog declares 9 distinct webp assets, accent colors, and all 4 state fi
   assert.equal(mascotAssetFile("gemini", "error"), "gemini-error.webp");
   assert.equal(mascotAssetFile("gpt", "sitting"), "gpt-sitting.webp");
   assert.equal(mascotAssetFile("aina", "sitting"), "aina-sitting.webp");
+});
+
+test("only artwork with a seated pose can perch, including Fast variants", () => {
+  for (const style of ["original", ...PORTRAIT_STYLES] as const) {
+    const seated = style === "original";
+    assert.equal(mascotPoses(style).includes("sitting"), seated, style);
+    for (const mascot of [...MASCOT_CATALOG, ...FAST_MASCOTS]) {
+      assert.equal(mascotPoses(style, mascot).includes("sitting"), seated, mascot.assetId);
+      if (seated) {
+        const file = mascotImageFile(mascot, style, "sitting", false);
+        assert.equal(file, mascot.assetId + "-sitting.webp");
+        assert.ok(existsSync(join(import.meta.dirname, "assets", file)), file);
+      }
+    }
+  }
+  const gpt = resolveMascot({ model: "gpt" });
+  assert.ok(gpt);
+  const standingOnly = { ...gpt, hasSittingSprite: false };
+  assert.equal(mascotPoses("original", standingOnly).includes("sitting"), false);
+  assert.equal(mascotImageFile(standingOnly, "original", "sitting", false), "gpt.webp");
+});
+
+test("thread poses prioritize ongoing work over stale errors", () => {
+  assert.equal(resolveThreadPose(undefined, undefined, false), "idle");
+  assert.equal(resolveThreadPose("idle", "idle", false), "idle");
+  assert.equal(resolveThreadPose("error", "idle", false), "error");
+  assert.equal(resolveThreadPose("idle", "error", false), "error");
+  assert.equal(resolveThreadPose("error", "error", true), "working");
+  assert.equal(resolveThreadPose("idle", "provisioning", false), "working");
+  for (const busy of ["active", "starting"]) {
+    assert.equal(resolveThreadPose(busy, "error", false), "working");
+    assert.equal(resolveThreadPose("error", busy, false), "working");
+  }
 });
 
 test("evaluates perched easter egg probability boundaries", () => {

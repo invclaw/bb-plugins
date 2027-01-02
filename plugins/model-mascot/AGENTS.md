@@ -28,8 +28,8 @@ affected surfaces. For shared CSS or selection changes, include every style.
 - Follow the [accessory design guide](README.md#accessory-design). Reuse a
   mode’s geometry across poses and tune its strokes and accents to the
   selected style. Check Fast and reasoning effects separately and together.
-  Preserve the mode cues in the static fallback. Document intentional pose
-  reuse such as a portrait peeking over the bar with its idle image.
+  Preserve the mode cues in the static fallback. Only enable the sitting
+  easter egg for characters and styles with dedicated seated artwork.
 
 ## Inspect the finished art in BB
 
@@ -40,7 +40,7 @@ on the wrong side before approving a sample or shipping a replacement.
 
 1. Make a comparison sheet for each changed set at the same rendered size
    and crop. Include idle, working (still and animation extremes), error,
-   sitting or its fallback, and supported speed variants. Include an
+   sitting where supported, and supported speed variants. Include an
    unchanged reference when replacing art. Keep transparent padding intact.
 2. Draw a vertical guide at the center of the **character slot** and a
    horizontal guide through the reference eyes. Use the midpoint between
@@ -71,7 +71,9 @@ isolated image cannot establish viewport safety. Keep this matrix small:
   normal scale. Spot-check the card, rail, gallery and mapping preview.
 - Check light and dark backgrounds, motion on and reduced motion. Inspect
   a full loop and the static fallback. In a desktop test profile, set
-  the sitting chance to 100%, open an empty draft, type to dismiss the
+  the sitting chance to 100% and open an empty draft. Switch from a
+  seated mascot to each style without seated artwork and check that it
+  stays centered with its label visible. Switch back, type to dismiss the
   pose, then restore the previous setting.
 
 ## Check transitions, including the first frame
