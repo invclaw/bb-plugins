@@ -1,9 +1,10 @@
 # AI 娘 character guide
 
-Start each brief with the character, then choose the rendering style. The
-eight model turnarounds define the original colors and silhouettes. Aina
-has a separate first design. The linked full-body sprites are the in-repo
-color references. Use the portraits for poses, expressions and ink treatment.
+Start a new style with the original turnaround for each of the eight models
+or Aina’s separate first design. The linked full-body sprites are color
+references. Keep the character’s distinguishing features and let their
+personality guide the framing, gaze, expression and gesture. Only include
+an earlier portrait as an image reference when deliberately revisiting it.
 
 ## Color and identity
 
@@ -50,10 +51,11 @@ When reusing either prompt, specify the hair treatment for the new style.
 
 ## Cast and acting
 
-Keep the nine silhouettes and idle gestures distinct. Let the same personality
-drive all three poses. Make the reaction larger for the sticker and subtler
-for the manga portrait. Preserve the relative head size and eye line when
-switching states.
+The last three columns describe existing manga and sticker poses. Treat
+them as examples. Imagine how each character would respond to the same
+event. Hearing her name, GPT might quietly lift her gaze while Gemini
+perks up one ear and pretends she heard nothing. Within a style, use the
+approved idle artwork to keep face size and eye line steady across states.
 
 | Character and original color | Personality and visual cues | Idle | Working | Error |
 | --- | --- | --- | --- | --- |
